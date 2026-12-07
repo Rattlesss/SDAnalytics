@@ -24,8 +24,22 @@
 ```bash
 cp .env.example .env
 docker compose up -d
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
-Postgres listens on `localhost:5433`. Apply the files in `db/migrations/` in order.
+Postgres listens on `localhost:5433`.
+
+Apply migrations / check what's applied:
+```bash
+PYTHONPATH=src .venv/bin/python -m feedback_pipeline.migrate
+PYTHONPATH=src .venv/bin/python -m feedback_pipeline.migrate --status
+```
+Never edit a migration that has been applied; add a new numbered file in `db/migrations/` instead.
+The runner refuses to continue if an applied file changes.
+
+Run tests (uses throwaway databases, never touches `feedback`):
+```bash
+.venv/bin/pytest
+```
 
 
 ### Shutting down
