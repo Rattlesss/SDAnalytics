@@ -289,3 +289,47 @@ def test_unknown_location_is_rejected(db):
     with pytest.raises(errors.ForeignKeyViolation):
         with db.transaction():
             add_report(db, location_id=99999)
+
+
+# --- bug fields and views (004) ---------------------------------------------------------
+
+def test_bugs_can_have_repro_fields(db):
+    rid = add_report(db, kind="bug", steps_to_reproduce="1. open map", expected_behaviour="loads",
+                     actual_behaviour="crashes")
+    assert report(db, rid)["steps_to_reproduce"] == "1. open map"
+
+
+@pytest.mark.parametrize("field", ["steps_to_reproduce", "expected_behaviour", "actual_behaviour"])
+def test_suggestions_cannot_have_repro_fields(db, field):
+    with pytest.raises(errors.CheckViolation, match="bug_fields_only_on_bugs"):
+        with db.transaction():
+            add_report(db, kind="suggestion", **{field: "x"})
+
+
+def test_views_split_by_kind(db):
+    bug = add_report(db, kind="bug")
+    suggestion = add_report(db, kind="suggestion")
+    bug_ids = [r[0] for r in db.execute("SELECT id FROM bugs")]
+    suggestion_ids = [r[0] for r in db.execute("SELECT id FROM suggestions")]
+    assert bug in bug_ids and bug not in suggestion_ids
+    assert suggestion in suggestion_ids and suggestion not in bug_ids
+
+
+def test_status_can_be_changed_through_view(db):
+    rid = add_report(db, kind="bug")
+    db.execute("UPDATE bugs SET status = 'resolved' WHERE id = %s", (rid,))
+    row = report(db, rid)
+    assert row["status"] == "resolved" and row["resolved_at"] is not None   # trigger still runs
+
+
+def test_view_cannot_move_row_to_other_side(db):
+    rid = add_report(db, kind="bug")
+    with pytest.raises(errors.WithCheckOptionViolation):
+        with db.transaction():
+            db.execute("UPDATE bugs SET kind = 'suggestion' WHERE id = %s", (rid,))
+
+
+def test_reclassify_on_reports_table(db):
+    rid = add_report(db, kind="suggestion")
+    db.execute("UPDATE reports SET kind = 'bug' WHERE id = %s", (rid,))
+    assert rid in [r[0] for r in db.execute("SELECT id FROM bugs")]
