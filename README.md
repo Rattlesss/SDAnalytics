@@ -36,6 +36,13 @@ PYTHONPATH=src .venv/bin/python -m feedback_pipeline.migrate --status
 Never edit a migration that has been applied; add a new numbered file in `db/migrations/` instead.
 The runner refuses to continue if an applied file changes.
 
+Run the Discord bot (fill in the `DISCORD_*` values in `.env` first):
+```bash
+PYTHONPATH=src .venv/bin/python -m feedback_pipeline.bot
+```
+The bot needs the `bot` and `applications.commands` scopes, and permission to send
+messages and attach files in the staff channel. It posts no reporter identity there.
+
 Run tests (uses throwaway databases, never touches `feedback`):
 ```bash
 .venv/bin/pytest
