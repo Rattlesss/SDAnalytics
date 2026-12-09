@@ -248,3 +248,44 @@ def test_shutdown_deletes_all_pid_and_keeps_reports(db):
     db.execute("DELETE FROM reporters")
     assert reporter_uids(db) == []
     assert db.execute("SELECT count(*) FROM reports WHERE reporter_id IS NULL").fetchone()[0] == 3
+
+
+# --- systems, locations, versions (003) ------------------------------------------------
+
+def id_of(db, table, name_col, value) -> int:
+    return db.execute(f"SELECT id FROM {table} WHERE {name_col} = %s", (value,)).fetchone()[0]
+
+
+def test_seed_counts(db):
+    counts = db.execute(
+        "SELECT (SELECT count(*) FROM systems), (SELECT count(*) FROM locations), "
+        "(SELECT count(*) FROM versions)"
+    ).fetchone()
+    assert counts == (14, 25, 3)
+
+
+def test_only_stable_versions_are_supported(db):
+    rows = db.execute("SELECT label FROM versions WHERE supported ORDER BY released_on").fetchall()
+    assert [r[0] for r in rows] == ["0.8.0", "0.8.0b"]
+
+
+def test_report_can_have_system_and_location(db):
+    rid = add_report(
+        db, kind="bug",
+        system_id=id_of(db, "systems", "name", "vehicles"),
+        location_id=id_of(db, "locations", "name", "Valley Airfield"),
+        version_id=id_of(db, "versions", "label", "0.8.0b"),
+    )
+    row = report(db, rid)
+    assert row["system_id"] is not None and row["location_id"] is not None
+
+
+def test_system_and_location_are_optional(db):
+    row = report(db, add_report(db))
+    assert row["system_id"] is None and row["location_id"] is None
+
+
+def test_unknown_location_is_rejected(db):
+    with pytest.raises(errors.ForeignKeyViolation):
+        with db.transaction():
+            add_report(db, location_id=99999)
