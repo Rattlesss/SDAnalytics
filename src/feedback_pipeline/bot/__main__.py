@@ -10,6 +10,7 @@ Commands:
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import sys
@@ -23,7 +24,14 @@ from psycopg_pool import AsyncConnectionPool
 from ..migrate import REPO_ROOT
 from . import repository as repo
 from .staff import bug_embed
-from .validation import blank_to_none, check_image, normalise_image_type, parse_option_id
+from .validation import (
+    MAX_IMAGE_BYTES,
+    blank_to_none,
+    check_image,
+    parse_option_id,
+    safe_image_filename,
+    sniff_image_type,
+)
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
@@ -137,12 +145,31 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             ephemeral=True,
         )
 
+    async def load_screenshot(self, report_id: int) -> tuple[discord.File | None, str | None, str]:
+        """Download the screenshot and check its real contents.
+        Returns (file to post, image type, note for the user)."""
+        if not self.screenshot:
+            return None, None, ""
+        try:
+            data = await self.screenshot.read()
+        except Exception:
+            log.exception("downloading screenshot for bug #%s failed", report_id)
+            return None, None, " (The screenshot couldn't be saved.)"
+
+        image_type = sniff_image_type(data)
+        if image_type is None or len(data) > MAX_IMAGE_BYTES:
+            log.info("screenshot for bug #%s rejected: not a valid image", report_id)
+            return None, None, " (The attachment wasn't a valid PNG, JPEG or WebP image, so it wasn't kept.)"
+
+        file = discord.File(io.BytesIO(data), filename=safe_image_filename(report_id, image_type))
+        return file, image_type, ""
+
     async def post_to_staff(self, report_id: int, bug: repo.NewBug) -> str:
         """Post the report (and screenshot) to the staff channel. The report is already
         saved, so failures here are logged and reported, not fatal."""
+        file, image_type, note = await self.load_screenshot(report_id)
         try:
             channel = await self.bot.staff_channel()
-            file = await self.screenshot.to_file() if self.screenshot else None
             message = await channel.send(
                 embed=bug_embed(report_id, bug, self.bot.ref, file.filename if file else None),
                 file=file or discord.utils.MISSING,
@@ -152,7 +179,7 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             return " (The screenshot couldn't be saved.)" if self.screenshot else ""
 
         if not file:
-            return ""
+            return note
         try:
             async with self.bot.pool.connection() as conn:
                 await repo.add_attachment(
@@ -160,7 +187,7 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
                     # Use the name we sent: when an image is shown inside an embed,
                     # Discord doesn't list it in message.attachments.
                     file.filename,
-                    normalise_image_type(self.screenshot.content_type or ""),
+                    image_type,          # from the file's bytes, not its extension
                     self.screenshot.size,
                 )
         except Exception:

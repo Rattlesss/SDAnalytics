@@ -128,15 +128,20 @@ async def test_add_attachment(aconn):
 
 # --- staff post + screenshot recording (regression) -------------------------------------
 
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 50
+
+
 class _FakeScreenshot:
-    content_type = "image/png"
-    size = 1234
+    """Stands in for a discord.Attachment. content_type is what Discord claims
+    (from the extension); data is what's really in the file."""
 
-    async def to_file(self):
-        import io
+    def __init__(self, data=PNG_BYTES, content_type="image/png"):
+        self.data = data
+        self.content_type = content_type
+        self.size = len(data)
 
-        import discord
-        return discord.File(io.BytesIO(b"png-bytes"), filename="shot.png")
+    async def read(self):
+        return self.data
 
 
 class _FakeMessage:
@@ -189,11 +194,12 @@ async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
     note = await modal.post_to_staff(report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
 
     assert note == ""   # no "couldn't be saved" message
-    assert bot.channel.sent[0]["embed"].image.url == "attachment://shot.png"
+    filename = f"bug-{report_id}.png"   # our own name, never the uploader's
+    assert bot.channel.sent[0]["embed"].image.url == f"attachment://{filename}"
     row = await (await aconn.execute(
         "SELECT discord_channel_id, discord_message_id, filename, content_type, size_bytes "
         "FROM attachments WHERE report_id = %s", (report_id,))).fetchone()
-    assert row == (10, 20, "shot.png", "image/png", 1234)
+    assert row == (10, 20, filename, "image/png", len(PNG_BYTES))
 
 
 async def test_no_screenshot_records_nothing(aconn):
@@ -208,3 +214,41 @@ async def test_no_screenshot_records_nothing(aconn):
     count = (await (await aconn.execute(
         "SELECT count(*) FROM attachments WHERE report_id = %s", (report_id,))).fetchone())[0]
     assert count == 0
+
+
+async def test_renamed_non_image_is_not_posted_or_recorded(aconn):
+    """A file renamed to .png (Discord reports image/png) but containing something else."""
+    from feedback_pipeline.bot.__main__ import BugModal
+
+    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    bot = _FakeBot(aconn)
+    fake = _FakeScreenshot(data=b"MZ\x90\x00 this is really an exe", content_type="image/png")
+    note = await BugModal(bot, {}, fake).post_to_staff(
+        report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
+
+    assert "wasn't a valid" in note
+    sent = bot.channel.sent[0]
+    assert "file" not in sent or sent["file"] is discord_missing()   # report posted, no file
+    assert sent["embed"].image.url is None
+    count = (await (await aconn.execute(
+        "SELECT count(*) FROM attachments WHERE report_id = %s", (report_id,))).fetchone())[0]
+    assert count == 0
+
+
+def discord_missing():
+    import discord
+    return discord.utils.MISSING
+
+
+@pytest.mark.parametrize("data, expected", [
+    (b"\x89PNG\r\n\x1a\n...", "image/png"),
+    (b"\xff\xd8\xff\xe0...", "image/jpeg"),
+    (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/webp"),
+    (b"GIF89a...", None),
+    (b"# markdown file", None),
+    (b"MZ\x90\x00", None),
+    (b"", None),
+])
+def test_sniff_image_type(data, expected):
+    from feedback_pipeline.bot.validation import sniff_image_type
+    assert sniff_image_type(data) == expected
