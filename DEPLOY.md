@@ -62,7 +62,8 @@ Compute → Instances → **Create instance**:
 
 - Name: `sdanalytics`
 - Image: **Canonical Ubuntu 24.04 Minimal** (x86, not aarch64). The regular 24.04 works too;
-  Minimal just leaves more of the 1 GB free.
+  Minimal just leaves more of the 1 GB free. 22.04 also works unchanged, but its standard
+  updates end April 2027 (see TODO.md).
 - Shape: **VM.Standard.E2.1.Micro** (AMD, marked "Always Free-eligible")
 - Networking: `sdanalytics-vcn`, public subnet, assign a public IPv4 address
 - SSH keys: upload your **public** key (`~/.ssh/id_ed25519.pub`; create one with
