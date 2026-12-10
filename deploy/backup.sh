@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Nightly database backup to an Oracle Object Storage bucket.
 #
-# Backups contain Discord UIDs, so they must not outlive the 7-day purge window:
-# the bucket has a lifecycle rule deleting objects after 7 days (see DEPLOY.md),
-# and no copy is kept on the VM.
+# Backups contain Discord UIDs. The bucket has a lifecycle rule deleting objects
+# after 14 days (see DEPLOY.md), so a purged UID is gone from every backup within
+# 14 days of leaving the live database. This is what the privacy notice promises.
+# No copy is kept on the VM.
 #
 # BACKUP_DRY_RUN=1 makes the dump and reports its size without uploading.
 source "$(dirname "$0")/common.sh"

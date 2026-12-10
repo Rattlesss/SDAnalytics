@@ -15,6 +15,7 @@
 
 ### Information Handling / Compliance
 - A reporter's Discord UID is removed 7 days after their report is closed. The report itself is kept, anonymously.
+- Nightly backups are deleted after 14 days, so a removed UID is gone from every backup within 14 days.
 - Hard cap: UIDs are removed once a reporter has had no new report for 180 days, whatever the report status.
 - Users can have their data removed at any time.
 - Both run through `purge_resolved_pii()` in `db/migrations/002_reports.sql`.
@@ -51,7 +52,7 @@ Run tests (uses throwaway databases, never touches `feedback`):
 
 ### Production
 See [DEPLOY.md](DEPLOY.md): one Oracle Always Free VM running Postgres + the bot in Docker,
-with a daily purge and nightly backups that expire after 7 days.
+with a daily purge and nightly backups that expire after 14 days.
 
 
 ### Shutting down

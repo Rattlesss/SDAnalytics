@@ -2,7 +2,7 @@
 
 One small VM runs everything: Postgres, the migration runner, and the bot, in Docker.
 Nothing is reachable from the internet except SSH. A daily job purges expired Discord
-UIDs, and a nightly backup goes to Object Storage, where it is deleted after 7 days.
+UIDs, and a nightly backup goes to Object Storage, where it is deleted after 14 days.
 
 ```
 ┌──────────────── VM.Standard.E2.1.Micro (1 GB) ────────────────┐
@@ -30,11 +30,13 @@ Time needed: about an hour the first time.
    Standard tier, **no public access**, keep "Emit object events" off.
 2. Open the bucket → **Lifecycle Policy Rules** → Create rule:
    - Lifecycle action: **Delete**
-   - Number of days: **7**
+   - Number of days: **14**
    - No prefix filter (applies to every object)
 
-   Backups contain Discord UIDs; this rule is what keeps them from outliving the
-   7-day purge promise.
+   Backups contain Discord UIDs; this rule is what keeps the privacy promise
+   ("gone from backups within 14 days of leaving the live database"). 14 days gives
+   two weeks to notice a problem before the last good backup expires. If you change
+   it, change the bot's privacy line and the privacy notice to match.
 3. Lifecycle rules only run if Object Storage itself is allowed to delete objects.
    Identity & Security → Policies → Create policy (in the root compartment):
    ```
@@ -202,7 +204,7 @@ sudo systemctl start sdanalytics-backup.service && journalctl -u sdanalytics-bac
 systemctl list-timers 'sdanalytics-*'
 ```
 
-The backup should appear in the bucket, and disappear on its own after 7 days.
+The backup should appear in the bucket, and disappear on its own after 14 days.
 
 ---
 
@@ -232,8 +234,8 @@ The script stops the bot, restores, restarts it, runs the purge (the backup may
 hold UIDs that have expired since), and deletes the downloaded file.
 
 **If Oracle ever removes the VM:** create a new one (steps 2–8), then restore the
-latest backup. Backups only go back 7 days, so don't wait.
+latest backup. Backups only go back 14 days, so don't wait.
 
 **Shutting the project down for good:** `deploy/purge.sh` won't remove everything;
 run `docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c "DELETE FROM reporters;"`,
-then delete the bucket's objects (or wait 7 days).
+then delete the bucket's objects (or wait 14 days).

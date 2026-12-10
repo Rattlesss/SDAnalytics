@@ -38,7 +38,8 @@ log = logging.getLogger("feedback_bot")
 
 PRIVACY_LINE = (
     "Your Discord user ID is stored with this report so it can be followed up, "
-    "and is deleted automatically 7 days after the report is closed."
+    "and is deleted automatically 7 days after the report is closed "
+    "(backup copies within a further 14 days)."
 )
 
 
