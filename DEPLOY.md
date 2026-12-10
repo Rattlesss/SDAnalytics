@@ -61,7 +61,8 @@ Don't reuse `mc-vcn`: its security list likely opens the Minecraft port.
 Compute → Instances → **Create instance**:
 
 - Name: `sdanalytics`
-- Image: **Canonical Ubuntu 24.04**
+- Image: **Canonical Ubuntu 24.04 Minimal** (x86, not aarch64). The regular 24.04 works too;
+  Minimal just leaves more of the 1 GB free.
 - Shape: **VM.Standard.E2.1.Micro** (AMD, marked "Always Free-eligible")
 - Networking: `sdanalytics-vcn`, public subnet, assign a public IPv4 address
 - SSH keys: upload your **public** key (`~/.ssh/id_ed25519.pub`; create one with
@@ -90,6 +91,15 @@ SSH in (Ubuntu images use the `ubuntu` user):
 ```bash
 ssh ubuntu@<public-ip>
 ```
+
+**Editor and automatic security updates.** The Minimal image ships without them:
+
+```bash
+sudo apt update && sudo apt -y install micro unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades    # answer "Yes"
+```
+
+If any later command says "command not found", install it with `sudo apt install <name>`.
 
 **Updates and swap** (1 GB RAM needs a safety margin):
 
@@ -152,7 +162,7 @@ cd ~/SDAnalytics
 cp .env.example .env
 chmod 600 .env
 openssl rand -hex 24      # use this as POSTGRES_PASSWORD
-nano .env
+micro .env
 ```
 
 Set:
