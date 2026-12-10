@@ -124,3 +124,87 @@ async def test_add_attachment(aconn):
         "SELECT discord_channel_id, discord_message_id FROM attachments WHERE report_id = %s",
         (report_id,))).fetchone()
     assert row == (10, 20)
+
+
+# --- staff post + screenshot recording (regression) -------------------------------------
+
+class _FakeScreenshot:
+    content_type = "image/png"
+    size = 1234
+
+    async def to_file(self):
+        import io
+
+        import discord
+        return discord.File(io.BytesIO(b"png-bytes"), filename="shot.png")
+
+
+class _FakeMessage:
+    def __init__(self):
+        self.id = 20
+        self.channel = type("C", (), {"id": 10})()
+        # Discord leaves this empty when the image is shown inside an embed.
+        self.attachments = []
+
+
+class _FakeChannel:
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, **kwargs):
+        self.sent.append(kwargs)
+        return _FakeMessage()
+
+
+class _FakePool:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def connection(self):
+        from contextlib import asynccontextmanager
+
+        @asynccontextmanager
+        async def _cm():
+            yield self.conn
+        return _cm()
+
+
+class _FakeBot:
+    def __init__(self, conn):
+        self.pool = _FakePool(conn)
+        self.ref = repo.ReferenceData()
+        self.channel = _FakeChannel()
+
+    async def staff_channel(self):
+        return self.channel
+
+
+async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
+    from feedback_pipeline.bot.__main__ import BugModal
+
+    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    bot = _FakeBot(aconn)
+    modal = BugModal(bot, {}, _FakeScreenshot())
+
+    note = await modal.post_to_staff(report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
+
+    assert note == ""   # no "couldn't be saved" message
+    assert bot.channel.sent[0]["embed"].image.url == "attachment://shot.png"
+    row = await (await aconn.execute(
+        "SELECT discord_channel_id, discord_message_id, filename, content_type, size_bytes "
+        "FROM attachments WHERE report_id = %s", (report_id,))).fetchone()
+    assert row == (10, 20, "shot.png", "image/png", 1234)
+
+
+async def test_no_screenshot_records_nothing(aconn):
+    from feedback_pipeline.bot.__main__ import BugModal
+
+    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    bot = _FakeBot(aconn)
+    note = await BugModal(bot, {}, None).post_to_staff(
+        report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
+
+    assert note == ""
+    count = (await (await aconn.execute(
+        "SELECT count(*) FROM attachments WHERE report_id = %s", (report_id,))).fetchone())[0]
+    assert count == 0

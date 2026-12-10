@@ -151,13 +151,15 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             log.exception("posting bug #%s to staff channel failed", report_id)
             return " (The screenshot couldn't be saved.)" if self.screenshot else ""
 
-        if not self.screenshot:
+        if not file:
             return ""
         try:
             async with self.bot.pool.connection() as conn:
                 await repo.add_attachment(
                     conn, report_id, message.channel.id, message.id,
-                    message.attachments[0].filename,
+                    # Use the name we sent: when an image is shown inside an embed,
+                    # Discord doesn't list it in message.attachments.
+                    file.filename,
                     normalise_image_type(self.screenshot.content_type or ""),
                     self.screenshot.size,
                 )
