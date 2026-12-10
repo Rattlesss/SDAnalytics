@@ -1,0 +1,74 @@
+# Production stack for one small VM (e.g. Oracle VM.Standard.E2.1.Micro, 1 GB RAM).
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Reads settings from .env next to this file (see .env.example and DEPLOY.md).
+# Nothing here publishes a port: the bot only makes outgoing connections to Discord,
+# and Postgres is reachable only by the bot on the internal Docker network.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"   # keep logs from filling the disk
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # Tuned small for a 1 GB machine. The database itself is only a few MB.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 320m
+    logging: *logging
+
+  # Applies any new migrations, then exits. The bot waits for it to succeed.
+  migrate:
+    build: .
+    command: ["python", "-m", "feedback_pipeline.migrate"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 128m
+    logging: *logging
+
+  bot:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?set DISCORD_BOT_TOKEN in .env}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:?set DISCORD_GUILD_ID in .env}
+      DISCORD_STAFF_CHANNEL_ID: ${DISCORD_STAFF_CHANNEL_ID:?set DISCORD_STAFF_CHANNEL_ID in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  pgdata:

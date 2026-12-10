@@ -1,0 +1,11 @@
+[Unit]
+Description=SDAnalytics: Back up the feedback database to Object Storage (daily)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+# Run at next boot if the VM was off at the scheduled time.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

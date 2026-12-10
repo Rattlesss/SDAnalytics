@@ -24,7 +24,7 @@
 ```bash
 cp .env.example .env
 docker compose up -d
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 ```
 Postgres listens on `localhost:5433`.
 
@@ -47,6 +47,11 @@ Run tests (uses throwaway databases, never touches `feedback`):
 ```bash
 .venv/bin/pytest
 ```
+
+
+### Production
+See [DEPLOY.md](DEPLOY.md): one Oracle Always Free VM running Postgres + the bot in Docker,
+with a daily purge and nightly backups that expire after 7 days.
 
 
 ### Shutting down

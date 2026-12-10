@@ -1,0 +1,11 @@
+[Unit]
+Description=SDAnalytics: Back up the feedback database to Object Storage
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+# The OCI CLI is installed with pipx into ~/.local/bin.
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/ubuntu/SDAnalytics/deploy/backup.sh

@@ -1,0 +1,228 @@
+# Deploying to Oracle Cloud (Always Free)
+
+One small VM runs everything: Postgres, the migration runner, and the bot, in Docker.
+Nothing is reachable from the internet except SSH. A daily job purges expired Discord
+UIDs, and a nightly backup goes to Object Storage, where it is deleted after 7 days.
+
+```
+┌──────────────── VM.Standard.E2.1.Micro (1 GB) ────────────────┐
+│  docker compose (docker-compose.prod.yml)                      │
+│    db (postgres:16)  ◄── bot ──► Discord (outgoing only)       │
+│    migrate (runs once on each start)                           │
+│  systemd timers: purge 03:00 UTC, backup 03:30 UTC ──► bucket  │
+└────────────────────────────────────────────────────────────────┘
+```
+
+Time needed: about an hour the first time.
+
+---
+
+## 0. Before you start
+
+- **Budget alert.** Billing & Cost Management → Budgets → Create budget, e.g. $1/month,
+  alert at 100% of actual spend. On Pay As You Go, anything beyond Always Free is billed.
+- **Only one copy of the bot should run per token.** Stop the bot on your own machine
+  once the server one is up, or the two will fight over the same commands.
+
+## 1. Object Storage bucket for backups
+
+1. Storage → Buckets → **Create bucket**, e.g. `sdanalytics-backups`.
+   Standard tier, **no public access**, keep "Emit object events" off.
+2. Open the bucket → **Lifecycle Policy Rules** → Create rule:
+   - Lifecycle action: **Delete**
+   - Number of days: **7**
+   - No prefix filter (applies to every object)
+
+   Backups contain Discord UIDs; this rule is what keeps them from outliving the
+   7-day purge promise.
+3. Lifecycle rules only run if Object Storage itself is allowed to delete objects.
+   Identity & Security → Policies → Create policy (in the root compartment):
+   ```
+   Allow service objectstorage-us-ashburn-1 to manage object-family in tenancy
+   ```
+   (Use your own region name if it isn't us-ashburn-1.)
+
+## 2. Network: a VCN that only allows SSH
+
+Don't reuse `mc-vcn`: its security list likely opens the Minecraft port.
+
+1. Networking → Virtual cloud networks → **Start VCN Wizard** → "Create VCN with
+   Internet Connectivity". Name it e.g. `sdanalytics-vcn`.
+2. Open the new VCN → Security Lists → the default list for the public subnet.
+   Ingress rules should contain **only**:
+   - TCP port 22 (SSH). Better still, set the source CIDR to your own IP (`x.x.x.x/32`)
+     instead of `0.0.0.0/0`.
+
+   Delete anything else (the wizard sometimes adds ICMP rules; those are harmless).
+   Egress can stay "all", since the bot needs to reach Discord.
+
+## 3. Create the VM
+
+Compute → Instances → **Create instance**:
+
+- Name: `sdanalytics`
+- Image: **Canonical Ubuntu 24.04**
+- Shape: **VM.Standard.E2.1.Micro** (AMD, marked "Always Free-eligible")
+- Networking: `sdanalytics-vcn`, public subnet, assign a public IPv4 address
+- SSH keys: upload your **public** key (`~/.ssh/id_ed25519.pub`; create one with
+  `ssh-keygen -t ed25519` if you don't have one)
+- Boot volume: leave the default size
+
+After it's running, copy its **OCID** (instance details page); you need it in step 4.
+
+## 4. Let the VM upload backups without storing keys
+
+"Instance principals" let the VM prove its identity to Oracle, so no API key sits on disk.
+
+1. Identity & Security → Domains → Default → **Dynamic groups** → Create:
+   - Name: `sdanalytics-vm`
+   - Rule: `instance.id = '<the instance OCID from step 3>'`
+2. Identity & Security → Policies → Create policy (root compartment):
+   ```
+   Allow dynamic-group sdanalytics-vm to manage objects in tenancy where target.bucket.name = 'sdanalytics-backups'
+   ```
+   This lets the VM touch only that one bucket.
+
+## 5. Set up the VM
+
+SSH in (Ubuntu images use the `ubuntu` user):
+
+```bash
+ssh ubuntu@<public-ip>
+```
+
+**Updates and swap** (1 GB RAM needs a safety margin):
+
+```bash
+sudo apt update && sudo apt -y upgrade
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+**Docker** (from Ubuntu's own packages):
+
+```bash
+sudo apt -y install docker.io docker-compose-v2 git pipx
+sudo usermod -aG docker ubuntu
+```
+
+Log out and back in so the `docker` group applies.
+
+**OCI CLI** (for backups):
+
+```bash
+pipx install oci-cli
+pipx ensurepath
+```
+
+Log out and back in again, then check the VM can see the bucket:
+
+```bash
+oci os object list --auth instance_principal --bucket-name sdanalytics-backups
+```
+
+An empty list (`"data": []`) means it works. A 404 or "NotAuthorized" means step 4
+isn't right yet (policies can take a minute to apply).
+
+## 6. Get the code
+
+The repo is private, so give the VM a **read-only deploy key**:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C "sdanalytics-vm"
+cat ~/.ssh/github_deploy.pub
+```
+
+On GitHub: repo → Settings → Deploy keys → Add deploy key → paste it, leave
+**"Allow write access" unchecked**. Then on the VM:
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+Host github.com
+    IdentityFile ~/.ssh/github_deploy
+EOF
+git clone git@github.com:<your-github-user>/SDAnalytics.git ~/SDAnalytics
+cd ~/SDAnalytics
+```
+
+## 7. Secrets: `.env`
+
+```bash
+cp .env.example .env
+chmod 600 .env
+openssl rand -hex 24      # use this as POSTGRES_PASSWORD
+nano .env
+```
+
+Set:
+- `POSTGRES_USER=feedback`, `POSTGRES_PASSWORD=<the random value>`, `POSTGRES_DB=feedback`
+- `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_STAFF_CHANNEL_ID`
+- `BACKUP_BUCKET=sdanalytics-backups`
+
+`DATABASE_URL` and `POSTGRES_PORT` aren't used on the server.
+
+## 8. Start it
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps -a
+docker compose -f docker-compose.prod.yml logs -f bot     # Ctrl+C to stop watching
+```
+
+Expect `migrate` to show **Exited (0)**, `db` **healthy**, `bot` **running**, and the
+bot log to end with `commands synced`. Try `/bug` in Discord.
+
+Check memory once it's settled: `free -h` and `docker stats --no-stream`.
+
+## 9. Daily purge and nightly backup
+
+```bash
+sudo cp deploy/systemd/sdanalytics-*.service deploy/systemd/sdanalytics-*.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now sdanalytics-purge.timer sdanalytics-backup.timer
+```
+
+Run each once now to check they work:
+
+```bash
+sudo systemctl start sdanalytics-purge.service  && journalctl -u sdanalytics-purge  -n 5 --no-pager
+sudo systemctl start sdanalytics-backup.service && journalctl -u sdanalytics-backup -n 5 --no-pager
+systemctl list-timers 'sdanalytics-*'
+```
+
+The backup should appear in the bucket, and disappear on its own after 7 days.
+
+---
+
+## Day-to-day
+
+**Deploy an update:**
+
+```bash
+cd ~/SDAnalytics && git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+New migrations apply automatically before the bot restarts.
+
+**Logs:** `docker compose -f docker-compose.prod.yml logs --tail 100 bot`
+
+**Restore a backup** (replaces the current database):
+
+```bash
+oci os object list --auth instance_principal --bucket-name sdanalytics-backups
+oci os object get --auth instance_principal --bucket-name sdanalytics-backups \
+    --name feedback-<timestamp>.dump --file feedback-<timestamp>.dump
+deploy/restore.sh feedback-<timestamp>.dump
+```
+
+The script stops the bot, restores, restarts it, runs the purge (the backup may
+hold UIDs that have expired since), and deletes the downloaded file.
+
+**If Oracle ever removes the VM:** create a new one (steps 2–8), then restore the
+latest backup. Backups only go back 7 days, so don't wait.
+
+**Shutting the project down for good:** `deploy/purge.sh` won't remove everything;
+run `docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c "DELETE FROM reporters;"`,
+then delete the bucket's objects (or wait 7 days).

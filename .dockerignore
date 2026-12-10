@@ -1,0 +1,12 @@
+# Keep secrets, local data and dev clutter out of the image.
+.env
+.env.*
+.git
+.venv
+__pycache__
+.pytest_cache
+tests
+*.dump
+backups
+exports
+.DS_Store

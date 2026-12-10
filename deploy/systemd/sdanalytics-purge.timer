@@ -1,0 +1,11 @@
+[Unit]
+Description=SDAnalytics: Delete expired Discord UIDs (daily)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+# Run at next boot if the VM was off at the scheduled time.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
