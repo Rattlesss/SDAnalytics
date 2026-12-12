@@ -1,4 +1,6 @@
 discord.py>=2.7
+Pillow>=11.3
+pillow-heif>=1.1
 psycopg[binary]>=3.3
 psycopg_pool>=3.3
 python-dotenv

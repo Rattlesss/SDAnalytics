@@ -3,10 +3,15 @@ database layer (against the throwaway migrated database)."""
 
 from __future__ import annotations
 
+import io
+
 import psycopg
 import pytest
+from PIL import Image
 
+from feedback_pipeline.bot import images
 from feedback_pipeline.bot import repository as repo
+from feedback_pipeline.bot.images import BadImage, convert_image
 from feedback_pipeline.bot.staff import bug_embed
 from feedback_pipeline.bot.validation import blank_to_none, check_image, parse_option_id
 
@@ -17,9 +22,13 @@ from feedback_pipeline.bot.validation import blank_to_none, check_image, parse_o
     ("image/png", 1000, True),
     ("image/jpeg", 8 * 1024 * 1024, True),
     ("image/webp; charset=binary", 10, True),
-    ("image/gif", 1000, False),
+    ("image/gif", 1000, True),
+    ("image/heic", 1000, True),
+    (None, 1000, True),                        # no extension: decided by decoding
+    ("application/octet-stream", 1000, True),
     ("video/mp4", 1000, False),
-    (None, 1000, False),
+    ("text/markdown; charset=utf-8", 1000, False),
+    ("image/svg+xml", 1000, False),
     ("image/png", 8 * 1024 * 1024 + 1, False),
     ("image/png", 0, False),
 ])
@@ -128,7 +137,13 @@ async def test_add_attachment(aconn):
 
 # --- staff post + screenshot recording (regression) -------------------------------------
 
-PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 50
+def _picture(image_format, size=(32, 16), mode="RGB", **options) -> bytes:
+    buffer = io.BytesIO()
+    Image.new(mode, size, "red").save(buffer, image_format, **options)
+    return buffer.getvalue()
+
+
+PNG_BYTES = _picture("PNG")
 
 
 class _FakeScreenshot:
@@ -199,7 +214,8 @@ async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
     row = await (await aconn.execute(
         "SELECT discord_channel_id, discord_message_id, filename, content_type, size_bytes "
         "FROM attachments WHERE report_id = %s", (report_id,))).fetchone()
-    assert row == (10, 20, filename, "image/png", len(PNG_BYTES))
+    posted = bot.channel.sent[0]["file"].fp.getvalue()
+    assert row == (10, 20, filename, "image/png", len(posted))
 
 
 async def test_no_screenshot_records_nothing(aconn):
@@ -226,7 +242,7 @@ async def test_renamed_non_image_is_not_posted_or_recorded(aconn):
     note = await BugModal(bot, {}, fake).post_to_staff(
         report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
 
-    assert "wasn't a valid" in note
+    assert "wasn't kept" in note
     sent = bot.channel.sent[0]
     assert "file" not in sent or sent["file"] is discord_missing()   # report posted, no file
     assert sent["embed"].image.url is None
@@ -240,15 +256,59 @@ def discord_missing():
     return discord.utils.MISSING
 
 
-@pytest.mark.parametrize("data, expected", [
-    (b"\x89PNG\r\n\x1a\n...", "image/png"),
-    (b"\xff\xd8\xff\xe0...", "image/jpeg"),
-    (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/webp"),
-    (b"GIF89a...", None),
-    (b"# markdown file", None),
-    (b"MZ\x90\x00", None),
-    (b"", None),
+# --- image conversion -------------------------------------------------------------------
+
+@pytest.mark.parametrize("image_format, expected", [
+    ("PNG", "image/png"),
+    ("GIF", "image/png"),
+    ("BMP", "image/png"),
+    ("WEBP", "image/png"),
+    ("JPEG", "image/jpeg"),
+    ("AVIF", "image/jpeg"),
+    ("HEIF", "image/jpeg"),
 ])
-def test_sniff_image_type(data, expected):
-    from feedback_pipeline.bot.validation import sniff_image_type
-    assert sniff_image_type(data) == expected
+def test_common_formats_become_png_or_jpeg(image_format, expected):
+    data, content_type = convert_image(_picture(image_format))
+    assert content_type == expected
+    with Image.open(io.BytesIO(data)) as result:
+        assert result.get_format_mimetype() == expected and result.size == (32, 16)
+
+
+def test_metadata_is_stripped_and_rotation_applied():
+    exif = Image.Exif()
+    exif[0x0110] = "SecretPhone"     # camera model
+    exif[0x0112] = 6                 # orientation: rotate 90 degrees
+    data, _ = convert_image(_picture("JPEG", exif=exif))
+    assert b"SecretPhone" not in data
+    with Image.open(io.BytesIO(data)) as result:
+        assert result.size == (16, 32) and not result.getexif()
+
+
+def test_oversized_png_falls_back_to_smaller_jpeg(monkeypatch):
+    monkeypatch.setattr(images, "MAX_IMAGE_BYTES", 20_000)
+    buffer = io.BytesIO()
+    Image.effect_noise((600, 600), 80).convert("RGBA").save(buffer, "PNG")
+    data, content_type = convert_image(buffer.getvalue())
+    assert content_type == "image/jpeg" and len(data) <= 20_000
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"# markdown file", b"MZ\x90\x00", b"\x89PNG\r\n\x1a\n" + b"\x00" * 50,
+    b'<svg xmlns="http://www.w3.org/2000/svg"/>', _picture("TIFF"),
+])
+def test_non_images_and_refused_formats(data):
+    with pytest.raises(BadImage):
+        convert_image(data)
+
+
+def test_huge_dimensions_are_refused(monkeypatch):
+    monkeypatch.setattr(images, "MAX_PIXELS", 100)
+    with pytest.raises(BadImage, match="too large"):
+        convert_image(PNG_BYTES)
+
+
+def test_multi_picture_jpeg_from_phones_is_accepted():
+    buffer = io.BytesIO()
+    second = Image.new("RGB", (32, 16), "blue")
+    Image.new("RGB", (32, 16), "red").save(buffer, "MPO", save_all=True, append_images=[second])
+    assert convert_image(buffer.getvalue())[1] == "image/jpeg"

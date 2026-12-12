@@ -10,6 +10,7 @@ Commands:
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import os
@@ -23,6 +24,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from ..migrate import REPO_ROOT
 from . import repository as repo
+from .images import BadImage, convert_image
 from .staff import bug_embed
 from .validation import (
     MAX_IMAGE_BYTES,
@@ -30,11 +32,13 @@ from .validation import (
     check_image,
     parse_option_id,
     safe_image_filename,
-    sniff_image_type,
 )
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
+
+# Decoding pictures takes memory; do one at a time on the small server.
+_converting = asyncio.Semaphore(1)
 
 PRIVACY_LINE = (
     "Your Discord user ID is stored with this report so it can be followed up, "
@@ -146,29 +150,30 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             ephemeral=True,
         )
 
-    async def load_screenshot(self, report_id: int) -> tuple[discord.File | None, str | None, str]:
-        """Download the screenshot and check its real contents.
-        Returns (file to post, image type, note for the user)."""
+    async def load_screenshot(self, report_id: int) -> tuple[discord.File | None, str | None, int, str]:
+        """Download the screenshot and re-save it as a clean PNG or JPEG.
+        Returns (file to post, image type, size in bytes, note for the user)."""
         if not self.screenshot:
-            return None, None, ""
+            return None, None, 0, ""
         try:
             data = await self.screenshot.read()
+            async with _converting:
+                # In a thread, so the bot keeps responding while it works.
+                data, image_type = await asyncio.to_thread(convert_image, data)
+        except BadImage as problem:
+            log.info("screenshot for bug #%s rejected: %s", report_id, problem)
+            return None, None, 0, f" ({problem} It wasn't kept.)"
         except Exception:
-            log.exception("downloading screenshot for bug #%s failed", report_id)
-            return None, None, " (The screenshot couldn't be saved.)"
-
-        image_type = sniff_image_type(data)
-        if image_type is None or len(data) > MAX_IMAGE_BYTES:
-            log.info("screenshot for bug #%s rejected: not a valid image", report_id)
-            return None, None, " (The attachment wasn't a valid PNG, JPEG or WebP image, so it wasn't kept.)"
+            log.exception("reading screenshot for bug #%s failed", report_id)
+            return None, None, 0, " (The screenshot couldn't be saved.)"
 
         file = discord.File(io.BytesIO(data), filename=safe_image_filename(report_id, image_type))
-        return file, image_type, ""
+        return file, image_type, len(data), ""
 
     async def post_to_staff(self, report_id: int, bug: repo.NewBug) -> str:
         """Post the report (and screenshot) to the staff channel. The report is already
         saved, so failures here are logged and reported, not fatal."""
-        file, image_type, note = await self.load_screenshot(report_id)
+        file, image_type, size, note = await self.load_screenshot(report_id)
         try:
             channel = await self.bot.staff_channel()
             message = await channel.send(
@@ -188,8 +193,8 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
                     # Use the name we sent: when an image is shown inside an embed,
                     # Discord doesn't list it in message.attachments.
                     file.filename,
-                    image_type,          # from the file's bytes, not its extension
-                    self.screenshot.size,
+                    image_type,          # type and size of the converted copy
+                    size,
                 )
         except Exception:
             log.exception("recording screenshot for bug #%s failed", report_id)
@@ -222,7 +227,7 @@ def register_commands(bot: FeedbackBot) -> None:
         platform="What are you playing on?",
         version="Which game version?",
         location="Where in the world did it happen? (optional)",
-        screenshot="One screenshot: PNG, JPEG or WebP, up to 8 MB (optional)",
+        screenshot="One screenshot, up to 8 MB (optional)",
     )
     @app_commands.autocomplete(
         bug_type=autocomplete_for("bug_types"),

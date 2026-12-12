@@ -10,7 +10,7 @@
 
 ### PID Collection
 - Discord UIDs only, stored in a single `reporters` table.
-- Attachments: at most one image per report, kept in a private Discord staff channel (the DB stores only a reference).
+- Attachments: at most one image per report, kept in a private Discord staff channel (the DB stores only a reference). PNG, JPEG, WebP, AVIF, HEIC, GIF (first frame) and BMP are accepted; each is re-saved as PNG or JPEG, which strips hidden metadata.
 
 
 ### Information Handling / Compliance
