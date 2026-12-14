@@ -6,6 +6,7 @@ All functions take an open psycopg AsyncConnection. The caller decides the trans
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from psycopg import AsyncConnection
 
@@ -111,4 +112,76 @@ async def add_attachment(
                (report_id, discord_channel_id, discord_message_id, filename, content_type, size_bytes)
            VALUES (%s, %s, %s, %s, %s, %s)""",
         (report_id, channel_id, message_id, filename, content_type, size_bytes),
+    )
+
+
+# --- report cards -------------------------------------------------------------
+
+async def set_report_channel(conn: AsyncConnection, channel_id: int) -> None:
+    await conn.execute(
+        """INSERT INTO report_channel (channel_id) VALUES (%s)
+           ON CONFLICT (id) DO UPDATE SET channel_id = EXCLUDED.channel_id, updated_at = now()""",
+        (channel_id,),
+    )
+
+
+async def get_report_channel(conn: AsyncConnection) -> int | None:
+    row = await (await conn.execute("SELECT channel_id FROM report_channel")).fetchone()
+    return row[0] if row else None
+
+
+async def add_report_card(conn: AsyncConnection, report_id: int, channel_id: int, message_id: int) -> None:
+    await conn.execute(
+        """INSERT INTO report_cards (report_id, channel_id, message_id) VALUES (%s, %s, %s)
+           ON CONFLICT (report_id, channel_id) DO UPDATE SET message_id = EXCLUDED.message_id""",
+        (report_id, channel_id, message_id),
+    )
+
+
+async def has_report_card(conn: AsyncConnection, report_id: int, channel_id: int) -> bool:
+    row = await (
+        await conn.execute(
+            "SELECT 1 FROM report_cards WHERE report_id = %s AND channel_id = %s", (report_id, channel_id)
+        )
+    ).fetchone()
+    return row is not None
+
+
+@dataclass(frozen=True)
+class MissingCard:
+    report_id: int
+    bug: NewBug
+    created_at: datetime
+    screenshot_at: tuple[int, int] | None  # (channel id, message id) of an earlier post
+
+
+async def bugs_missing_card(conn: AsyncConnection, channel_id: int) -> list[MissingCard]:
+    """Bug reports with no card in this channel, oldest first."""
+    rows = await (
+        await conn.execute(
+            """SELECT b.id, b.title, b.description, b.bug_type_id, b.system_id, b.location_id,
+                      b.platform_id, b.version_id, b.steps_to_reproduce, b.expected_behaviour,
+                      b.actual_behaviour, b.created_at, a.discord_channel_id, a.discord_message_id
+                 FROM bugs b
+                 LEFT JOIN attachments a ON a.report_id = b.id AND a.deleted_at IS NULL
+                WHERE NOT EXISTS (SELECT 1 FROM report_cards c
+                                   WHERE c.report_id = b.id AND c.channel_id = %s)
+                ORDER BY b.id""",
+            (channel_id,),
+        )
+    ).fetchall()
+    return [
+        MissingCard(r[0], NewBug(*r[1:11]), r[11], (r[12], r[13]) if r[12] else None)
+        for r in rows
+    ]
+
+
+async def load_all_names(conn: AsyncConnection) -> ReferenceData:
+    """Every option, including retired and unsupported ones, for labelling old reports."""
+    return ReferenceData(
+        bug_types=await _options(conn, "SELECT id, name FROM bug_types"),
+        systems=await _options(conn, "SELECT id, name FROM systems"),
+        locations=await _options(conn, "SELECT id, name FROM locations"),
+        platforms=await _options(conn, "SELECT id, name FROM platforms"),
+        versions=await _options(conn, "SELECT id, label FROM versions"),
     )

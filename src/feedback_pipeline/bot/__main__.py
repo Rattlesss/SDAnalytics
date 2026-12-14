@@ -4,8 +4,10 @@ Run (from the repo root, venv active, .env filled in):
     PYTHONPATH=src python -m feedback_pipeline.bot
 
 Commands:
+    /set-report-channel  -> (Manage Server) choose where report cards are posted.
+    /backfill            -> (Manage Server) post any reports missing from that channel.
     /bug  -> pick type/system/location/platform/version (+ optional screenshot),
-             then a form for the text. Saved to Postgres and posted to the staff channel.
+             then a form for the text. Saved to Postgres and posted to the report channel.
 """
 
 from __future__ import annotations
@@ -40,6 +42,8 @@ log = logging.getLogger("feedback_bot")
 # Decoding pictures takes memory; do one at a time on the small server.
 _converting = asyncio.Semaphore(1)
 
+BACKFILL_BATCH = 50  # cards per /backfill, well inside Discord's time limit for a reply
+
 PRIVACY_LINE = (
     "Your Discord user ID is stored with this report so it can be followed up, "
     "and is deleted automatically 7 days after the report is closed "
@@ -55,11 +59,11 @@ def require_env(name: str) -> str:
 
 
 class FeedbackBot(discord.Client):
-    def __init__(self, *, database_url: str, guild_id: int, staff_channel_id: int):
+    def __init__(self, *, database_url: str, guild_id: int):
         super().__init__(intents=discord.Intents.default())
         self.tree = app_commands.CommandTree(self)
         self.guild = discord.Object(id=guild_id)
-        self.staff_channel_id = staff_channel_id
+        self.posting = asyncio.Lock()  # so /backfill and /bug never post one card twice
         # Small pool: free-tier databases allow few connections.
         self.pool = AsyncConnectionPool(database_url, min_size=1, max_size=3, open=False)
         self.ref = repo.ReferenceData()
@@ -89,9 +93,39 @@ class FeedbackBot(discord.Client):
         except Exception:
             log.exception("reference data refresh failed; keeping previous copy")
 
-    async def staff_channel(self) -> discord.abc.Messageable:
-        channel = self.get_channel(self.staff_channel_id)
-        return channel or await self.fetch_channel(self.staff_channel_id)
+    async def report_channel(self) -> discord.abc.Messageable | None:
+        """The channel chosen with /set-report-channel, or None if there isn't one yet."""
+        async with self.pool.connection() as conn:
+            channel_id = await repo.get_report_channel(conn)
+        if channel_id is None:
+            return None
+        return self.get_channel(channel_id) or await self.fetch_channel(channel_id)
+
+    async def backfill(self, channel, limit: int = BACKFILL_BATCH) -> tuple[int, int]:
+        """Post cards the channel is missing. Returns (posted, still missing)."""
+        async with self.pool.connection() as conn:
+            missing = await repo.bugs_missing_card(conn, channel.id)
+            names = await repo.load_all_names(conn)
+        posted = 0
+        for card in missing[:limit]:
+            embed = bug_embed(card.report_id, card.bug, names)
+            embed.timestamp = card.created_at
+            if card.screenshot_at:
+                where = "/".join(str(part) for part in (self.guild.id, *card.screenshot_at))
+                embed.add_field(
+                    name="Screenshot",
+                    value=f"[In the original post](https://discord.com/channels/{where})",
+                    inline=False,
+                )
+            async with self.posting:
+                async with self.pool.connection() as conn:
+                    if await repo.has_report_card(conn, card.report_id, channel.id):
+                        continue
+                message = await channel.send(embed=embed)
+                async with self.pool.connection() as conn:
+                    await repo.add_report_card(conn, card.report_id, channel.id, message.id)
+            posted += 1
+        return posted, max(len(missing) - limit, 0)
 
 
 # ---------------------------------------------------------------------------
@@ -171,35 +205,41 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
         return file, image_type, len(data), ""
 
     async def post_to_staff(self, report_id: int, bug: repo.NewBug) -> str:
-        """Post the report (and screenshot) to the staff channel. The report is already
-        saved, so failures here are logged and reported, not fatal."""
+        """Post the report card (and screenshot) to the report channel. The report is
+        already saved, so failures here are logged and reported, not fatal. A card that
+        fails to post can be recovered with /backfill; its screenshot can't."""
         file, image_type, size, note = await self.load_screenshot(report_id)
-        try:
-            channel = await self.bot.staff_channel()
-            message = await channel.send(
-                embed=bug_embed(report_id, bug, self.bot.ref, file.filename if file else None),
-                file=file or discord.utils.MISSING,
-            )
-        except Exception:
-            log.exception("posting bug #%s to staff channel failed", report_id)
-            return " (The screenshot couldn't be saved.)" if self.screenshot else ""
-
-        if not file:
-            return note
-        try:
-            async with self.bot.pool.connection() as conn:
-                await repo.add_attachment(
-                    conn, report_id, message.channel.id, message.id,
-                    # Use the name we sent: when an image is shown inside an embed,
-                    # Discord doesn't list it in message.attachments.
-                    file.filename,
-                    image_type,          # type and size of the converted copy
-                    size,
+        lost = " (The screenshot couldn't be saved.)" if self.screenshot else ""
+        async with self.bot.posting:
+            try:
+                channel = await self.bot.report_channel()
+                if channel is None:
+                    log.warning("bug #%s: no report channel; run /set-report-channel then /backfill", report_id)
+                    return note or lost
+                message = await channel.send(
+                    embed=bug_embed(report_id, bug, self.bot.ref, file.filename if file else None),
+                    file=file or discord.utils.MISSING,
                 )
-        except Exception:
-            log.exception("recording screenshot for bug #%s failed", report_id)
-            return " (The screenshot couldn't be saved.)"
-        return ""
+            except Exception:
+                log.exception("posting bug #%s to report channel failed", report_id)
+                return note or lost
+
+            try:
+                async with self.bot.pool.connection() as conn:
+                    await repo.add_report_card(conn, report_id, message.channel.id, message.id)
+                    if file:
+                        await repo.add_attachment(
+                            conn, report_id, message.channel.id, message.id,
+                            # Use the name we sent: when an image is shown inside an
+                            # embed, Discord doesn't list it in message.attachments.
+                            file.filename,
+                            image_type,          # type and size of the converted copy
+                            size,
+                        )
+            except Exception:
+                log.exception("recording card for bug #%s failed", report_id)
+                return note or lost
+        return note
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
         log.exception("bug form error", exc_info=error)
@@ -270,6 +310,55 @@ def register_commands(bot: FeedbackBot) -> None:
 
         await interaction.response.send_modal(BugModal(bot, choices, screenshot))
 
+    @bot.tree.command(name="set-report-channel", description="Choose where new report cards are posted")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.describe(channel="A private staff channel")
+    async def set_report_channel(interaction: discord.Interaction, channel: discord.TextChannel) -> None:
+        allowed = channel.permissions_for(channel.guild.me)
+        missing = [
+            label
+            for label, ok in (
+                ("View Channel", allowed.view_channel),
+                ("Send Messages", allowed.send_messages),
+                ("Embed Links", allowed.embed_links),
+                ("Attach Files", allowed.attach_files),
+            )
+            if not ok
+        ]
+        if missing:
+            await interaction.response.send_message(
+                f"I can't post in {channel.mention} yet. Give me these permissions there, "
+                f"then run this again: {', '.join(missing)}.",
+                ephemeral=True,
+            )
+            return
+        async with bot.pool.connection() as conn:
+            await repo.set_report_channel(conn, channel.id)
+        warning = ""
+        if channel.permissions_for(channel.guild.default_role).view_channel:
+            warning = "\n**Warning:** everyone in the server can see that channel."
+        await interaction.response.send_message(
+            f"Report cards will be posted in {channel.mention}. "
+            f"Use /backfill to add earlier reports.{warning}",
+            ephemeral=True,
+        )
+
+    @bot.tree.command(name="backfill", description="Post earlier reports missing from the report channel")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
+    async def backfill(interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        channel = await bot.report_channel()
+        if channel is None:
+            await interaction.followup.send("Run /set-report-channel first.", ephemeral=True)
+            return
+        posted, remaining = await bot.backfill(channel)
+        message = f"Posted {posted} missing report card(s) in {channel.mention}."
+        if remaining:
+            message += f" {remaining} still to go: run /backfill again."
+        await interaction.followup.send(message, ephemeral=True)
+
     @bot.tree.error
     async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
         if isinstance(error, app_commands.CommandOnCooldown):
@@ -287,7 +376,6 @@ def main() -> None:
     bot = FeedbackBot(
         database_url=require_env("DATABASE_URL"),
         guild_id=int(require_env("DISCORD_GUILD_ID")),
-        staff_channel_id=int(require_env("DISCORD_STAFF_CHANNEL_ID")),
     )
     bot.run(require_env("DISCORD_BOT_TOKEN"), log_handler=None)
 

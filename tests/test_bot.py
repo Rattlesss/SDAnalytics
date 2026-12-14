@@ -3,6 +3,7 @@ database layer (against the throwaway migrated database)."""
 
 from __future__ import annotations
 
+import asyncio
 import io
 
 import psycopg
@@ -77,7 +78,7 @@ def test_embed_clips_long_text():
 def test_bug_command_is_registered_with_expected_options():
     from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
 
-    bot = FeedbackBot(database_url="postgresql://unused", guild_id=1, staff_channel_id=2)
+    bot = FeedbackBot(database_url="postgresql://unused", guild_id=1)
     register_commands(bot)
     command = bot.tree.get_command("bug")
     params = {p.name: p.required for p in command.parameters}
@@ -194,8 +195,9 @@ class _FakeBot:
         self.pool = _FakePool(conn)
         self.ref = repo.ReferenceData()
         self.channel = _FakeChannel()
+        self.posting = asyncio.Lock()
 
-    async def staff_channel(self):
+    async def report_channel(self):
         return self.channel
 
 
@@ -312,3 +314,57 @@ def test_multi_picture_jpeg_from_phones_is_accepted():
     second = Image.new("RGB", (32, 16), "blue")
     Image.new("RGB", (32, 16), "red").save(buffer, "MPO", save_all=True, append_images=[second])
     assert convert_image(buffer.getvalue())[1] == "image/jpeg"
+
+
+# --- report channel and backfill ----------------------------------------------------------
+
+class _CardChannel:
+    def __init__(self, channel_id):
+        self.id = channel_id
+        self.sent = []
+
+    async def send(self, **kwargs):
+        self.sent.append(kwargs)
+        message = _FakeMessage()
+        message.id = 100 + len(self.sent)
+        return message
+
+
+async def test_report_channel_can_be_set_and_changed(aconn):
+    assert await repo.get_report_channel(aconn) is None
+    await repo.set_report_channel(aconn, 5)
+    await repo.set_report_channel(aconn, 6)
+    assert await repo.get_report_channel(aconn) == 6
+
+
+async def test_no_report_channel_keeps_report_for_backfill(aconn):
+    from feedback_pipeline.bot.__main__ import BugModal
+
+    bug = repo.NewBug(title="t", description="d", bug_type_id=1)
+    report_id = await repo.create_bug(aconn, 1, bug)
+    bot = _FakeBot(aconn)
+    bot.channel = None
+
+    assert await BugModal(bot, {}, None).post_to_staff(report_id, bug) == ""
+    assert [c.report_id for c in await repo.bugs_missing_card(aconn, 10)] == [report_id]
+
+
+async def test_backfill_posts_only_what_is_missing_in_order(aconn):
+    from feedback_pipeline.bot.__main__ import FeedbackBot
+
+    ids = [await repo.create_bug(aconn, 1, repo.NewBug(title=f"t{n}", description="d", bug_type_id=1))
+           for n in range(3)]
+    await repo.add_attachment(aconn, ids[0], 77, 88, "bug.png", "image/png", 10)
+    bot = FeedbackBot(database_url="postgresql://unused", guild_id=1)
+    bot.pool = _FakePool(aconn)
+    channel = _CardChannel(10)
+
+    assert await bot.backfill(channel, limit=2) == (2, 1)
+    assert await bot.backfill(channel, limit=2) == (1, 0)
+    assert await bot.backfill(channel) == (0, 0)
+
+    embeds = [sent["embed"] for sent in channel.sent]
+    assert [e.title for e in embeds] == [f"Bug #{i}: t{n}" for n, i in enumerate(ids)]
+    assert {f.name: f.value for f in embeds[0].fields}["Screenshot"].endswith("/channels/1/77/88)")
+    assert embeds[0].timestamp is not None
+    assert len(await repo.bugs_missing_card(aconn, 11)) == 3   # a new channel starts empty

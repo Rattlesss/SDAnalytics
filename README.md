@@ -10,7 +10,7 @@
 
 ### PID Collection
 - Discord UIDs only, stored in a single `reporters` table.
-- Attachments: at most one image per report, kept in a private Discord staff channel (the DB stores only a reference). PNG, JPEG, WebP, AVIF, HEIC, GIF (first frame) and BMP are accepted; each is re-saved as PNG or JPEG, which strips hidden metadata.
+- Attachments: at most one image per report, kept in a private Discord report channel (the DB stores only a reference). PNG, JPEG, WebP, AVIF, HEIC, GIF (first frame) and BMP are accepted; each is re-saved as PNG or JPEG, which strips hidden metadata.
 
 
 ### Information Handling / Compliance
@@ -42,7 +42,12 @@ Run the Discord bot (fill in the `DISCORD_*` values in `.env` first):
 PYTHONPATH=src .venv/bin/python -m feedback_pipeline.bot
 ```
 The bot needs the `bot` and `applications.commands` scopes, and permission to send
-messages and attach files in the staff channel. It posts no reporter identity there.
+messages, embed links and attach files in the report channel. It posts no reporter identity there.
+
+Report cards only appear once a channel is chosen (needs **Manage Server**):
+- `/set-report-channel` picks the channel, and can move it later.
+- `/backfill` posts every bug report that has no card in that channel yet, oldest first, 50 at a time.
+  Screenshots aren't copied: the card links to the original post if there was one.
 
 Run tests (uses throwaway databases, never touches `feedback`):
 ```bash

@@ -1,4 +1,4 @@
-"""What gets posted in the private staff channel for each new report.
+"""What gets posted in the report channel for each report.
 
 Deliberately contains NO reporter identity (no mention, name or user ID): Discord
 messages aren't covered by the database purge, so PID must never end up in them.

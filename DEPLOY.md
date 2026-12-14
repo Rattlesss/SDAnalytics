@@ -170,7 +170,7 @@ micro .env
 
 Set:
 - `POSTGRES_USER=feedback`, `POSTGRES_PASSWORD=<the random value>`, `POSTGRES_DB=feedback`
-- `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_STAFF_CHANNEL_ID`
+- `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`
 - `BACKUP_BUCKET=sdanalytics-backups`
 
 `DATABASE_URL` and `POSTGRES_PORT` aren't used on the server.
@@ -184,7 +184,8 @@ docker compose -f docker-compose.prod.yml logs -f bot     # Ctrl+C to stop watch
 ```
 
 Expect `migrate` to show **Exited (0)**, `db` **healthy**, `bot` **running**, and the
-bot log to end with `commands synced`. Try `/bug` in Discord.
+bot log to end with `commands synced`. In Discord, run `/set-report-channel` to choose
+a private staff channel (and `/backfill` if reports already exist), then try `/bug`.
 
 Check memory once it's settled: `free -h` and `docker stats --no-stream`.
 
