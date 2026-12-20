@@ -8,6 +8,10 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.1 - 2026-12-19
+### Changed
+- Behind-the-scenes maintenance on the hosting setup. Nothing changes for you.
+
 ## 0.6.0 - 2026-12-19
 ### Added
 - `/report`, one command for bug reports **and** suggestions. Suggestions are new!
