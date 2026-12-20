@@ -29,7 +29,6 @@ from . import repository as repo
 from .images import BadImage, convert_image
 from .staff import bug_embed
 from .validation import (
-    MAX_IMAGE_BYTES,
     blank_to_none,
     check_image,
     parse_option_id,
@@ -137,14 +136,19 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
         label="What happened?", style=discord.TextStyle.paragraph, max_length=4000
     )
     steps = discord.ui.TextInput(
-        label="Steps to reproduce", style=discord.TextStyle.paragraph, max_length=2000,
-        required=False, placeholder="1. Go to...\n2. Do...\n3. See...",
+        label="Steps to reproduce",
+        style=discord.TextStyle.paragraph,
+        max_length=2000,
+        required=False,
+        placeholder="1. Go to...\n2. Do...\n3. See...",
     )
     expected = discord.ui.TextInput(
         label="What did you expect?", style=discord.TextStyle.paragraph, max_length=1000, required=False
     )
     actual = discord.ui.TextInput(
-        label="What actually happened instead?", style=discord.TextStyle.paragraph, max_length=1000,
+        label="What actually happened instead?",
+        style=discord.TextStyle.paragraph,
+        max_length=1000,
         required=False,
     )
 
@@ -167,9 +171,8 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
         )
 
         try:
-            async with self.bot.pool.connection() as conn:
-                async with conn.transaction():
-                    report_id = await repo.create_bug(conn, interaction.user.id, bug)
+            async with self.bot.pool.connection() as conn, conn.transaction():
+                report_id = await repo.create_bug(conn, interaction.user.id, bug)
         except Exception:
             log.exception("saving bug report failed")
             await interaction.followup.send(
@@ -214,7 +217,9 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             try:
                 channel = await self.bot.report_channel()
                 if channel is None:
-                    log.warning("bug #%s: no report channel; run /set-report-channel then /backfill", report_id)
+                    log.warning(
+                        "bug #%s: no report channel; run /set-report-channel then /backfill", report_id
+                    )
                     return note or lost
                 message = await channel.send(
                     embed=bug_embed(report_id, bug, self.bot.ref, file.filename if file else None),
@@ -229,11 +234,14 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
                     await repo.add_report_card(conn, report_id, message.channel.id, message.id)
                     if file:
                         await repo.add_attachment(
-                            conn, report_id, message.channel.id, message.id,
+                            conn,
+                            report_id,
+                            message.channel.id,
+                            message.id,
                             # Use the name we sent: when an image is shown inside an
                             # embed, Discord doesn't list it in message.attachments.
                             file.filename,
-                            image_type,          # type and size of the converted copy
+                            image_type,  # type and size of the converted copy
                             size,
                         )
             except Exception:
@@ -243,7 +251,9 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
         log.exception("bug form error", exc_info=error)
-        send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        send = (
+            interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        )
         await send("Sorry, something went wrong. Please try again later.", ephemeral=True)
 
 
@@ -256,6 +266,7 @@ def register_commands(bot: FeedbackBot) -> None:
             needle = current.lower()
             options = [o for o in getattr(bot.ref, kind) if needle in o.name.lower()]
             return [app_commands.Choice(name=o.name, value=str(o.id)) for o in options[:25]]
+
         return _complete
 
     @bot.tree.command(name="bug", description="Report a bug in the game")
@@ -360,13 +371,17 @@ def register_commands(bot: FeedbackBot) -> None:
         await interaction.followup.send(message, ephemeral=True)
 
     @bot.tree.error
-    async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+    async def on_app_command_error(
+        interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
         if isinstance(error, app_commands.CommandOnCooldown):
             message = f"You can send another report in {error.retry_after:.0f} seconds."
         else:
             log.exception("command error", exc_info=error)
             message = "Sorry, something went wrong. Please try again later."
-        send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        send = (
+            interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        )
         await send(message, ephemeral=True)
 
 
