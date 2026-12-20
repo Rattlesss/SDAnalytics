@@ -13,7 +13,7 @@ from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.cards import SCREENSHOT_LOST, clean_screenshot, post_report_card
 from feedback_pipeline.bot.images import BadImage
 from feedback_pipeline.bot.staff import report_embed
-from feedback_pipeline.bot.validation import blank_to_none, check_image, parse_option_id
+from feedback_pipeline.bot.validation import blank_to_none, check_image
 
 # --- validation -----------------------------------------------------------------------
 
@@ -43,12 +43,6 @@ def test_blank_to_none():
     assert blank_to_none("  ") is None
     assert blank_to_none(None) is None
     assert blank_to_none(" hi ") == "hi"
-
-
-def test_parse_option_id():
-    assert parse_option_id("12") == 12
-    assert parse_option_id("vehicles") is None
-    assert parse_option_id(None) is None
 
 
 # --- staff embed ------------------------------------------------------------------------
@@ -84,21 +78,13 @@ def test_embed_clips_long_text():
 # --- command wiring -----------------------------------------------------------------------
 
 
-def test_bug_command_is_registered_with_expected_options():
+def test_report_command_replaces_bug():
     from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
 
     bot = FeedbackBot(database_url="postgresql://unused", guild_id=1)
     register_commands(bot)
-    command = bot.tree.get_command("bug")
-    params = {p.name: p.required for p in command.parameters}
-    assert params == {
-        "bug_type": True,
-        "system": True,
-        "platform": True,
-        "version": True,
-        "location": False,
-        "screenshot": False,
-    }
+    assert bot.tree.get_command("bug") is None
+    assert bot.tree.get_command("report").parameters == []  # everything happens in the panel
 
 
 # --- database layer -----------------------------------------------------------------------

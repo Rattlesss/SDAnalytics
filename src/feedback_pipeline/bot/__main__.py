@@ -6,8 +6,8 @@ Run (from the repo root, venv active, .env filled in):
 Commands:
     /set-report-channel  -> (Manage Server) choose where report cards are posted.
     /backfill            -> (Manage Server) post any reports missing from that channel.
-    /bug  -> pick type/system/location/platform/version (+ optional screenshot),
-             then a form for the text. Saved to Postgres and posted to the report channel.
+    /report              -> a private panel for reporting a bug or making a suggestion.
+                            Saved to Postgres and posted to the report channel.
 """
 
 from __future__ import annotations
@@ -26,21 +26,13 @@ from psycopg_pool import AsyncConnectionPool
 
 from ..migrate import REPO_ROOT
 from . import repository as repo
-from .cards import clean_screenshot, post_report_card
-from .images import BadImage
+from .report_panel import ReportPanel
 from .staff import report_embed
-from .validation import blank_to_none, check_image, parse_option_id
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
 
 BACKFILL_BATCH = 50  # cards per /backfill, well inside Discord's time limit for a reply
-
-PRIVACY_LINE = (
-    "Your Discord user ID is stored with this report so it can be followed up, "
-    "and is deleted automatically 7 days after the report is closed "
-    "(backup copies within a further 14 days)."
-)
 
 
 def require_env(name: str) -> str:
@@ -55,10 +47,14 @@ class FeedbackBot(discord.Client):
         super().__init__(intents=discord.Intents.default())
         self.tree = app_commands.CommandTree(self)
         self.guild = discord.Object(id=guild_id)
-        self.posting = asyncio.Lock()  # so /backfill and /bug never post one card twice
+        self.posting = asyncio.Lock()  # so /backfill and /report never post one card twice
         # Small pool: free-tier databases allow few connections.
         self.pool = AsyncConnectionPool(database_url, min_size=1, max_size=3, open=False)
         self.ref = repo.ReferenceData()
+        # Open /report panels and last submit times, by Discord user ID. Memory only,
+        # never logged or stored: a draft is gone after 15 idle minutes or a restart.
+        self.report_panels: dict[int, ReportPanel] = {}
+        self.last_submit: dict[int, float] = {}
 
     async def setup_hook(self) -> None:
         await self.pool.open()
@@ -91,8 +87,9 @@ class FeedbackBot(discord.Client):
             channel_id = await repo.get_report_channel(conn)
         if channel_id is None:
             return None
-        # /set-report-channel only accepts text channels, so that is what we stored.
-        return cast(discord.TextChannel, self.get_channel(channel_id) or await self.fetch_channel(channel_id))
+        # /set-report-channel only accepts text channels, so that is what was stored.
+        channel = self.get_channel(channel_id) or await self.fetch_channel(channel_id)
+        return cast(discord.TextChannel, channel)
 
     async def backfill(self, channel, limit: int = BACKFILL_BATCH) -> tuple[int, int]:
         """Post cards the channel is missing. Returns (posted, still missing)."""
@@ -122,157 +119,22 @@ class FeedbackBot(discord.Client):
 
 
 # ---------------------------------------------------------------------------
-# The form (modal) shown after /bug
-# ---------------------------------------------------------------------------
-class BugModal(discord.ui.Modal, title="Report a bug"):
-    bug_title: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
-        label="Title", max_length=200, placeholder="Short summary"
-    )
-    description: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
-        label="What happened?", style=discord.TextStyle.paragraph, max_length=4000
-    )
-    steps: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
-        label="Steps to reproduce",
-        style=discord.TextStyle.paragraph,
-        max_length=2000,
-        required=False,
-        placeholder="1. Go to...\n2. Do...\n3. See...",
-    )
-    expected: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
-        label="What did you expect?", style=discord.TextStyle.paragraph, max_length=1000, required=False
-    )
-    actual: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
-        label="What actually happened instead?",
-        style=discord.TextStyle.paragraph,
-        max_length=1000,
-        required=False,
-    )
-
-    def __init__(self, bot: FeedbackBot, choices: dict, screenshot: discord.Attachment | None):
-        super().__init__(timeout=15 * 60)
-        self.bot = bot
-        self.choices = choices
-        self.screenshot = screenshot
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        await interaction.response.defer(ephemeral=True, thinking=True)
-
-        bug = repo.NewReport(
-            title=self.bug_title.value.strip(),
-            description=self.description.value.strip(),
-            steps_to_reproduce=blank_to_none(self.steps.value),
-            expected_behaviour=blank_to_none(self.expected.value),
-            actual_behaviour=blank_to_none(self.actual.value),
-            **self.choices,
-        )
-
-        try:
-            async with self.bot.pool.connection() as conn, conn.transaction():
-                report_id = await repo.create_report(conn, interaction.user.id, bug)
-        except Exception:
-            log.exception("saving bug report failed")
-            await interaction.followup.send(
-                "Sorry, something went wrong saving your report. Please try again later.", ephemeral=True
-            )
-            return
-        log.info("bug #%s saved", report_id)
-
-        image_note = await self.post_to_staff(report_id, bug)
-        await interaction.followup.send(
-            f"Thanks! Your report was saved as **Bug #{report_id}**.{image_note}\n-# {PRIVACY_LINE}",
-            ephemeral=True,
-        )
-
-    async def post_to_staff(self, report_id: int, bug: repo.NewReport) -> str:
-        """Clean the screenshot (if any) and post the card. The report is already saved,
-        so problems here are logged and reported to the user, not fatal."""
-        screenshot, note = None, ""
-        if self.screenshot:
-            try:
-                screenshot = await clean_screenshot(self.screenshot)
-            except BadImage as problem:
-                log.info("screenshot for bug #%s rejected: %s", report_id, problem)
-                note = f" ({problem} It wasn't kept.)"
-            except Exception:
-                log.exception("reading screenshot for bug #%s failed", report_id)
-                note = " (The screenshot couldn't be saved.)"
-        failed = await post_report_card(self.bot, report_id, bug, screenshot)
-        return note or (f" ({failed})" if failed else "")
-
-    # discord.py's Modal.on_error takes (interaction, error); mypy also checks it against BaseView's.
-    async def on_error(  # type: ignore[override]
-        self, interaction: discord.Interaction, error: Exception
-    ) -> None:
-        log.exception("bug form error", exc_info=error)
-        send = (
-            interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
-        )
-        await send("Sorry, something went wrong. Please try again later.", ephemeral=True)
-
-
-# ---------------------------------------------------------------------------
 # Slash commands
 # ---------------------------------------------------------------------------
 def register_commands(bot: FeedbackBot) -> None:
-    def autocomplete_for(kind: str):
-        async def _complete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
-            needle = current.lower()
-            options = [o for o in getattr(bot.ref, kind) if needle in o.name.lower()]
-            return [app_commands.Choice(name=o.name, value=str(o.id)) for o in options[:25]]
-
-        return _complete
-
-    @bot.tree.command(name="bug", description="Report a bug in the game")
+    @bot.tree.command(name="report", description="Report a bug or suggest an improvement")
     @app_commands.guild_only()
-    @app_commands.checks.cooldown(1, 60, key=lambda i: i.user.id)  # 1 report per minute per user
-    @app_commands.describe(
-        bug_type="What kind of bug is it?",
-        system="Which part of the game?",
-        platform="What are you playing on?",
-        version="Which game version?",
-        location="Where in the world did it happen? (optional)",
-        screenshot="One screenshot, up to 8 MB (optional)",
-    )
-    @app_commands.autocomplete(
-        bug_type=autocomplete_for("bug_types"),
-        system=autocomplete_for("systems"),
-        platform=autocomplete_for("platforms"),
-        version=autocomplete_for("versions"),
-        location=autocomplete_for("locations"),
-    )
-    async def bug(
-        interaction: discord.Interaction,
-        bug_type: str,
-        system: str,
-        platform: str,
-        version: str,
-        location: str | None = None,
-        screenshot: discord.Attachment | None = None,
-    ) -> None:
-        picked = {
-            "bug_type_id": ("bug_types", bug_type, "bug type"),
-            "system_id": ("systems", system, "system"),
-            "platform_id": ("platforms", platform, "platform"),
-            "version_id": ("versions", version, "version"),
-            "location_id": ("locations", location, "location"),
-        }
-        choices: dict[str, int | None] = {}
-        for key, (kind, raw, label) in picked.items():
-            option_id = parse_option_id(raw)
-            if raw is not None and (option_id is None or bot.ref.get(kind, option_id) is None):
-                await interaction.response.send_message(
-                    f"Please pick a {label} from the list.", ephemeral=True
-                )
-                return
-            choices[key] = option_id
-
-        if screenshot is not None:
-            problem = check_image(screenshot.content_type, screenshot.size)
-            if problem:
-                await interaction.response.send_message(problem, ephemeral=True)
-                return
-
-        await interaction.response.send_modal(BugModal(bot, choices, screenshot))
+    async def report(interaction: discord.Interaction) -> None:
+        # One draft per person: running /report again picks up where they left off.
+        previous = bot.report_panels.get(interaction.user.id)
+        draft = previous.replace() if previous else None
+        panel = ReportPanel(bot, interaction.user.id, draft)
+        bot.report_panels[interaction.user.id] = panel
+        panel.start(interaction)  # the idle clock; an unsent panel simply expires
+        file = panel.screenshot_file()
+        await interaction.response.send_message(
+            view=panel, ephemeral=True, files=[file] if file else discord.utils.MISSING
+        )
 
     @bot.tree.command(name="set-report-channel", description="Choose where new report cards are posted")
     @app_commands.guild_only()
@@ -327,15 +189,11 @@ def register_commands(bot: FeedbackBot) -> None:
     async def on_app_command_error(
         interaction: discord.Interaction, error: app_commands.AppCommandError
     ) -> None:
-        if isinstance(error, app_commands.CommandOnCooldown):
-            message = f"You can send another report in {error.retry_after:.0f} seconds."
-        else:
-            log.exception("command error", exc_info=error)
-            message = "Sorry, something went wrong. Please try again later."
+        log.exception("command error", exc_info=error)
         send = (
             interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
         )
-        await send(message, ephemeral=True)
+        await send("Sorry, something went wrong. Please try again later.", ephemeral=True)
 
 
 def main() -> None:

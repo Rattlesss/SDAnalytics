@@ -8,6 +8,20 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.0 - 2026-12-19
+### Added
+- `/report`, one command for bug reports **and** suggestions. Suggestions are new!
+- A clickable panel that walks you through it: describe the problem, pick details from
+  dropdowns, add a screenshot if you have one, then press Submit. Fill it in in any order,
+  and you can see what's still needed before sending.
+- "Other / not listed" in every dropdown, so you're never stuck without a fitting choice.
+- Your draft is kept while you're working on it, even if you spend a while typing. Run
+  `/report` again to pick up where you left off.
+
+### Changed
+- `/bug` is gone; use `/report` instead.
+- The privacy note now shows before you start, not after you've sent your report.
+
 ## 0.5.0 - 2026-12-14
 ### Added
 - `/set-report-channel` to choose where report cards are posted.

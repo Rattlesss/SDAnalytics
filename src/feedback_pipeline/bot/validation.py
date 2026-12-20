@@ -34,11 +34,3 @@ def blank_to_none(text: str | None) -> str | None:
         return None
     text = text.strip()
     return text or None
-
-
-def parse_option_id(value: str | None) -> int | None:
-    """Autocomplete sends back the option id as a string. Anything else (a user typing
-    free text and pressing enter) is treated as 'not chosen'."""
-    if value is None or not value.strip().isdigit():
-        return None
-    return int(value)
