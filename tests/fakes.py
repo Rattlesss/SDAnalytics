@@ -1,0 +1,126 @@
+"""Small stand-ins for Discord and the database, shared by the /report tests."""
+
+from __future__ import annotations
+
+import asyncio
+import io
+from contextlib import asynccontextmanager
+
+import discord
+from PIL import Image
+
+from feedback_pipeline.bot import report_draft as rd
+from feedback_pipeline.bot import repository as repo
+
+
+class FakeResponse:
+    def __init__(self, interaction):
+        self.interaction = interaction
+        self.done = False
+
+    def is_done(self):
+        return self.done
+
+    async def defer(self, **kwargs):
+        self.done = True
+
+    async def edit_message(self, **kwargs):
+        self.done = True
+        self.interaction.edits.append(kwargs)
+
+    async def send_modal(self, modal):
+        self.done = True
+        self.interaction.modals.append(modal)
+
+    async def send_message(self, *args, **kwargs):
+        self.done = True
+        self.interaction.messages.append((args, kwargs))
+
+
+class FakeInteraction:
+    def __init__(self):
+        self.edits, self.modals, self.messages = [], [], []
+        self.response = FakeResponse(self)
+
+    async def edit_original_response(self, **kwargs):
+        self.edits.append(kwargs)
+
+
+class FakePool:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def connection(self):
+        @asynccontextmanager
+        async def _cm():
+            yield self.conn
+
+        return _cm()
+
+
+class FakeChannel:
+    id = 10
+
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, **kwargs):
+        self.sent.append(kwargs)
+        return type("M", (), {"id": 20 + len(self.sent), "channel": self})()
+
+
+class FakeBot:
+    def __init__(self, conn=None, ref=None):
+        self.pool = FakePool(conn)
+        self.ref = ref or repo.ReferenceData()
+        self.posting = asyncio.Lock()
+        self.channel = FakeChannel()
+        self.report_panels = {}
+        self.last_submit = {}
+
+    async def report_channel(self):
+        return self.channel
+
+
+def options(names):
+    return [repo.Option(i, n) for i, n in enumerate(names, 1)]
+
+
+def full_bug() -> rd.ReportDraft:
+    return rd.ReportDraft(
+        kind="bug",
+        title="Car explodes",
+        description="It explodes",
+        steps="1. drive",
+        answers={"bug_type_id": 1, "system_id": 2, "platform_id": 3, "version_id": 4},
+    )
+
+
+def make_ref(locations=25):
+    return repo.ReferenceData(
+        bug_types=options(["crash", "ui", "other"]),
+        systems=options([f"system {i}" for i in range(14)]),
+        platforms=options(["windows", "linux", "other"]),
+        versions=options(["0.8.0b", "0.8.0"]),
+        locations=options(sorted(f"{chr(65 + i % 26)} town {i}" for i in range(locations))),
+    )
+
+
+def png_bytes(size=(8, 8), colour="red") -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, colour).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+class FakeUpload:
+    """Stands in for a discord.Attachment from the file-upload field."""
+
+    def __init__(self, data, content_type="image/png"):
+        self.data, self.content_type, self.size = data, content_type, len(data)
+
+    async def read(self):
+        return self.data
+
+
+def buttons(panel):
+    return {i.label: i for i in panel.walk_children() if isinstance(i, discord.ui.Button)}
