@@ -41,7 +41,8 @@ def privacy_notice() -> str:
     contact = f"email {email}" if email else "ask a staff member"
     return (
         "Nothing is saved until you press Submit. Then your Discord user ID is stored with "
-        "the report so staff can follow up, and deleted automatically 7 days after the report "
+        "the report so staff can follow up and deal with misuse of the bot, and deleted "
+        "automatically 7 days after the report "
         "is closed (or after 180 days without a new report); backup copies go within a further "
         "14 days. Screenshots are stripped of hidden data such as location. To have your data "
         f"deleted at any time, {contact}."
