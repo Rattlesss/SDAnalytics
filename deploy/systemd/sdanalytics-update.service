@@ -1,0 +1,12 @@
+[Unit]
+Description=SDAnalytics: Update to the newest release
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/SDAnalytics/deploy/update.sh
+# A rebuild on the 1 GB server can be slow; don't let a stuck one hang forever.
+TimeoutStartSec=20min

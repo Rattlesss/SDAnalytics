@@ -1,0 +1,10 @@
+[Unit]
+Description=SDAnalytics: Check for a new release (every 10 minutes)
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -230,12 +230,31 @@ the bucket within 14 days of the upgrade; until then restore them with `--allow-
 
 ## Day-to-day
 
-**Deploy an update:**
+**Deploy an update:** automatic. Every 10 minutes the server looks for a new release: the highest
+`vX.Y.Z` tag that is part of `main`. If there is one it takes a backup, switches to that tag and
+rebuilds. If the bot isn't running afterwards it puts the previous version back and skips that release
+until a newer one appears. Tags on other branches, and tags that aren't `vX.Y.Z`, are ignored. **Creating
+a release tag therefore deploys it within about 10 minutes.** A failed backup stops the deploy.
+
+Set it up once. First put the server on the newest release by hand, so the timer starts from a known version
+(use the newest tag from `git tag --list 'v*' | sort -V | tail -1`, e.g. `v0.6.2`):
 
 ```bash
-cd ~/SDAnalytics && git pull
+cd ~/SDAnalytics && git fetch --tags && git checkout v0.6.2     # use the real newest tag
 docker compose -f docker-compose.prod.yml up -d --build
+sudo cp deploy/systemd/sdanalytics-update.service deploy/systemd/sdanalytics-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now sdanalytics-update.timer
+sudo systemctl start sdanalytics-update.service && journalctl -u sdanalytics-update -n 20 --no-pager
 ```
+
+Watch it: `journalctl -u sdanalytics-update -n 50 --no-pager` and `systemctl list-timers 'sdanalytics-*'`.
+Pause it: `sudo systemctl disable --now sdanalytics-update.timer`. Don't edit files on the server:
+uncommitted changes stop the update on purpose.
+
+Manual update, if you ever want one: `cd ~/SDAnalytics && deploy/update.sh`.
+
+If a release rolled back, the journal says so. Database changes from the failed release stay applied; if the old
+version can't cope with them, restore a backup (below).
 
 New migrations apply automatically before the bot restarts.
 
