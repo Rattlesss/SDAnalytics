@@ -35,6 +35,8 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 - **Changelog on every PR.** `CHANGELOG.md` is a casual devlog for players. Plain language, no
   jargon. Leave out ALL security fixes and technical detail. Privacy promises players can rely on
   (what is kept, for how long) are fine to mention.
+- **A release tag deploys.** The server updates itself to the newest `vX.Y.Z` tag on main within ~10 minutes
+  (`deploy/update.sh`), so only tag after the PR is merged and CI is green.
 - **Ask before** pushing, tagging, deploying, changing GitHub settings, or touching the server.
   Don't change the repo while only asked to read or plan.
 
