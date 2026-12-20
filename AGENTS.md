@@ -13,6 +13,8 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 
 - The Discord user ID lives **only** in the `reporters` table. Nothing else may store or log it.
 - Never put a user ID, name or mention in logs, staff cards, errors or screenshots' filenames.
+- Any dashboard or report view for the dev team and moderators never shows a reporter's Discord user ID.
+  Only the maintainer sees IDs, and hands one to a moderator only for a clear need (see PRIVACY.md).
 - Collect the minimum. Nothing is saved before the user presses Submit; drafts stay in memory.
 - Retention: ID removed 7 days after a report closes, hard cap 180 days, backups expire after 14 days.
   If you change a number, change the bot's privacy text, PRIVACY notice and DEPLOY.md together.

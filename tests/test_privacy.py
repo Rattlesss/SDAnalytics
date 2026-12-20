@@ -118,3 +118,25 @@ def test_deploy_guide_keeps_backups_for_the_promised_days():
 def test_env_file_is_gitignored():
     patterns = (ROOT / ".gitignore").read_text().splitlines()
     assert any(re.fullmatch(r"/?\.env", line.strip()) for line in patterns)
+
+
+# --- the purposes are stated the same way everywhere ------------------------------------
+
+
+def test_bot_notice_and_privacy_page_name_the_same_purposes(monkeypatch):
+    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
+    notice = rd.privacy_notice().lower()
+    page = (ROOT / "PRIVACY.md").read_text().lower()
+    for purpose in ("follow up", "misuse"):
+        assert purpose in notice and purpose in page
+
+
+def test_privacy_page_promises_ids_stay_off_cards_and_dashboard():
+    page = " ".join((ROOT / "PRIVACY.md").read_text().split())  # ignore line wrapping
+    assert "never show your Discord user ID" in page
+    assert "can be seen only by the maintainer" in page
+
+
+def test_agents_file_binds_any_dashboard_to_that_promise():
+    agents = " ".join((ROOT / "AGENTS.md").read_text().split())
+    assert "never shows a reporter's Discord user ID" in agents
