@@ -14,6 +14,8 @@
 
 
 ### Information Handling / Compliance
+The player-facing version of this section is [PRIVACY.md](PRIVACY.md); tests keep the numbers in sync.
+
 - A reporter's Discord UID is removed 7 days after their report is closed. The report itself is kept, anonymously.
 - Nightly backups are deleted after 14 days, so a removed UID is gone from every backup within 14 days.
 - Backups are encrypted before they leave the server; the private key is kept offline, never on the server.

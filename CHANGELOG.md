@@ -8,6 +8,11 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.2 - 2026-12-19
+### Added
+- A plain-language privacy page: what is kept, why, for how long, and how to ask for your data to be
+  removed.
+
 ## 0.6.1 - 2026-12-19
 ### Changed
 - Behind-the-scenes maintenance on the hosting setup. Nothing changes for you.
