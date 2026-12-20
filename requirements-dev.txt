@@ -1,3 +1,12 @@
 -r requirements.txt
 pytest
 pytest-asyncio>=1.0
+pytest-cov>=7.1
+black>=26.12
+isort>=9.0
+ruff>=0.17.8
+mypy>=2.5
+bandit>=1.9
+pip-audit>=2.10
+mutmut>=3.10
+pre-commit>=4.7

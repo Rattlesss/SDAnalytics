@@ -1,0 +1,19 @@
+# Fast checks on every commit. The full suite is `make check`.
+# Install once with:  .venv/bin/pre-commit install
+repos:
+  - repo: https://github.com/psf/black
+    rev: 26.12.0
+    hooks:
+      - id: black
+  - repo: https://github.com/pycqa/isort
+    rev: 9.0.2
+    hooks:
+      - id: isort
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
