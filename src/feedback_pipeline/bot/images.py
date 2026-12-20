@@ -8,6 +8,7 @@ Every screenshot is decoded and saved again, so that:
 
 from __future__ import annotations
 
+import contextlib
 import io
 
 from PIL import Image, ImageCms, ImageOps
@@ -63,12 +64,12 @@ def _upright_srgb(source: Image.Image) -> Image.Image:
     profile = picture.info.get("icc_profile")
     picture = picture.convert("RGBA" if transparent else "RGB")
     if profile:  # e.g. Mac and iPhone wide-colour screenshots
-        try:
-            picture = ImageCms.profileToProfile(
+        with contextlib.suppress(ImageCms.PyCMSError):  # unusable profile: keep the colours as they are
+            converted = ImageCms.profileToProfile(
                 picture, io.BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode=picture.mode
             )
-        except ImageCms.PyCMSError:
-            pass  # unusable profile: keep the colours as they are
+            if converted is not None:
+                picture = converted
     picture.info = {}
     return picture
 

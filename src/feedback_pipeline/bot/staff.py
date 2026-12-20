@@ -19,7 +19,9 @@ def _clip(text: str | None, limit: int) -> str | None:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def bug_embed(report_id: int, bug: NewBug, ref: ReferenceData, image_filename: str | None = None) -> discord.Embed:
+def bug_embed(
+    report_id: int, bug: NewBug, ref: ReferenceData, image_filename: str | None = None
+) -> discord.Embed:
     def name(kind: str, option_id: int | None) -> str:
         opt = ref.get(kind, option_id) if option_id is not None else None
         return opt.name if opt else "—"

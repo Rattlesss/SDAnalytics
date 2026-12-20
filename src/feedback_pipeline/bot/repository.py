@@ -41,12 +41,15 @@ async def load_reference_data(conn: AsyncConnection) -> ReferenceData:
     return ReferenceData(
         bug_types=await _options(conn, "SELECT id, name FROM bug_types ORDER BY id"),
         systems=await _options(conn, "SELECT id, name FROM systems WHERE retired_in IS NULL ORDER BY name"),
-        locations=await _options(conn, "SELECT id, name FROM locations WHERE retired_in IS NULL ORDER BY name"),
+        locations=await _options(
+            conn, "SELECT id, name FROM locations WHERE retired_in IS NULL ORDER BY name"
+        ),
         # Unsupported platforms are still selectable; the dashboard can filter them.
         platforms=await _options(conn, "SELECT id, name FROM platforms ORDER BY id"),
         # Newest supported version first.
         versions=await _options(
-            conn, "SELECT id, label FROM versions WHERE supported ORDER BY released_on DESC NULLS LAST, id DESC"
+            conn,
+            "SELECT id, label FROM versions WHERE supported ORDER BY released_on DESC NULLS LAST, id DESC",
         ),
     )
 
@@ -60,6 +63,8 @@ async def get_or_create_reporter(conn: AsyncConnection, discord_uid: int) -> int
             (discord_uid,),
         )
     ).fetchone()
+    if row is None:
+        raise RuntimeError("INSERT ... RETURNING returned no row")
     return row[0]
 
 
@@ -89,12 +94,22 @@ async def create_bug(conn: AsyncConnection, discord_uid: int, bug: NewBug) -> in
                VALUES ('bug', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
-                bug.title, bug.description, bug.bug_type_id, bug.system_id, bug.location_id,
-                bug.platform_id, bug.version_id, bug.steps_to_reproduce, bug.expected_behaviour,
-                bug.actual_behaviour, reporter_id,
+                bug.title,
+                bug.description,
+                bug.bug_type_id,
+                bug.system_id,
+                bug.location_id,
+                bug.platform_id,
+                bug.version_id,
+                bug.steps_to_reproduce,
+                bug.expected_behaviour,
+                bug.actual_behaviour,
+                reporter_id,
             ),
         )
     ).fetchone()
+    if row is None:
+        raise RuntimeError("INSERT ... RETURNING returned no row")
     return row[0]
 
 
@@ -116,6 +131,7 @@ async def add_attachment(
 
 
 # --- report cards -------------------------------------------------------------
+
 
 async def set_report_channel(conn: AsyncConnection, channel_id: int) -> None:
     await conn.execute(
@@ -170,10 +186,7 @@ async def bugs_missing_card(conn: AsyncConnection, channel_id: int) -> list[Miss
             (channel_id,),
         )
     ).fetchall()
-    return [
-        MissingCard(r[0], NewBug(*r[1:11]), r[11], (r[12], r[13]) if r[12] else None)
-        for r in rows
-    ]
+    return [MissingCard(r[0], NewBug(*r[1:11]), r[11], (r[12], r[13]) if r[12] else None) for r in rows]
 
 
 async def load_all_names(conn: AsyncConnection) -> ReferenceData:

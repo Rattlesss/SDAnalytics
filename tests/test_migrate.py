@@ -53,7 +53,7 @@ def test_failed_migration_is_rolled_back_entirely(make_database, tmp_path):
     write(tmp_path, "001_ok.sql", "CREATE TABLE ok (id INT);")
     write(tmp_path, "002_bad.sql", "CREATE TABLE half (id INT);\nSELECT * FROM does_not_exist;")
 
-    with pytest.raises(MigrationError, match="002_bad.sql"):
+    with pytest.raises(MigrationError, match=r"002_bad\.sql"):
         migrate(url, tmp_path)
 
     # 001 stays applied; nothing from 002 survives, and it is still pending.

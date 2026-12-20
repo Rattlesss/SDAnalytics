@@ -1,0 +1,44 @@
+[tool.black]
+line-length = 110
+target-version = ["py314"]
+
+[tool.isort]
+profile = "black"
+line_length = 110
+src_paths = ["src", "tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/W/F: pycodestyle and pyflakes. B: likely bugs. S: security (bandit rules).
+# UP: outdated syntax. SIM: needless complexity. ASYNC: blocking calls in async code.
+select = ["E", "W", "F", "B", "S", "UP", "SIM", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may assert, and use throwaway database names built from f-strings.
+"tests/*" = ["S101", "S608"]
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = "src"
+packages = ["feedback_pipeline"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[tool.coverage.run]
+source = ["src/feedback_pipeline"]
+branch = true
+
+[tool.coverage.report]
+# Started at the measured level (72%). Raise it as tests are added; never lower it to make a change pass.
+fail_under = 70
+show_missing = true
+skip_covered = true
+
+[tool.mutmut]
+paths_to_mutate = ["src/feedback_pipeline/bot/"]
+tests_dir = ["tests/"]
