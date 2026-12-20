@@ -2,7 +2,7 @@
 
 One small VM runs everything: Postgres, the migration runner, and the bot, in Docker.
 Nothing is reachable from the internet except SSH. A daily job purges expired Discord
-UIDs, and a nightly backup goes to Object Storage, where it is deleted after 14 days.
+UIDs, and a nightly backup goes to Object Storage, encrypted, where it is deleted after 14 days.
 
 ```
 ┌──────────────── VM.Standard.E2.1.Micro (1 GB) ────────────────┐
@@ -21,6 +21,19 @@ Time needed: about an hour the first time.
 
 - **Budget alert.** Billing & Cost Management → Budgets → Create budget, e.g. $1/month,
   alert at 100% of actual spend. On Pay As You Go, anything beyond Always Free is billed.
+- **A backup key.** Backups contain Discord UIDs, so they are encrypted before they leave the
+  server. On **your own computer** (not the server), install [age](https://github.com/FiloSottile/age)
+  and run:
+  ```bash
+  age-keygen -pq=false -o ~/sdanalytics-backup.key
+  ```
+  It prints `Public key: age1...`. That public key goes in the server's `.env` (step 7); it can
+  only lock backups, not open them. The key file is the **private** key: keep it somewhere safe
+  and offline (a password manager, plus a second copy), and never put it on the server except
+  briefly to restore. **If it is lost, every backup becomes unreadable.**
+  Use `-pq=false`: newer `age-keygen` makes post-quantum keys by default, which the `age` that
+  Ubuntu ships (1.1.1 on 24.04, 1.0.0 on 22.04) cannot use. If your `age-keygen` doesn't know
+  that flag, leave it out; older versions already make the right kind of key.
 - **Only one copy of the bot should run per token.** Stop the bot on your own machine
   once the server one is up, or the two will fight over the same commands.
 
@@ -116,7 +129,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 **Docker** (from Ubuntu's own packages):
 
 ```bash
-sudo apt -y install docker.io docker-compose-v2 git pipx
+sudo apt -y install docker.io docker-compose-v2 git pipx age    # age encrypts the backups
 sudo usermod -aG docker ubuntu
 ```
 
@@ -172,6 +185,7 @@ Set:
 - `POSTGRES_USER=feedback`, `POSTGRES_PASSWORD=<the random value>`, `POSTGRES_DB=feedback`
 - `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`
 - `BACKUP_BUCKET=sdanalytics-backups`
+- `BACKUP_AGE_RECIPIENT=age1...` (the **public** key from step 0; starts `age1`, about 60 characters)
 
 `DATABASE_URL` and `POSTGRES_PORT` aren't used on the server.
 
@@ -205,7 +219,12 @@ sudo systemctl start sdanalytics-backup.service && journalctl -u sdanalytics-bac
 systemctl list-timers 'sdanalytics-*'
 ```
 
-The backup should appear in the bucket, and disappear on its own after 14 days.
+The backup should appear in the bucket as `feedback-<timestamp>.dump.age`, and disappear on
+its own after 14 days. To test the encryption without uploading anything:
+`BACKUP_DRY_RUN=1 deploy/backup.sh` should end with `dump ok and encrypted`.
+
+Backups made before encryption was added are plain files named `*.dump`. They expire from
+the bucket within 14 days of the upgrade; until then restore them with `--allow-plain`.
 
 ---
 
@@ -227,15 +246,20 @@ New migrations apply automatically before the bot restarts.
 ```bash
 oci os object list --auth instance_principal --bucket-name sdanalytics-backups
 oci os object get --auth instance_principal --bucket-name sdanalytics-backups \
-    --name feedback-<timestamp>.dump --file feedback-<timestamp>.dump
-deploy/restore.sh feedback-<timestamp>.dump
+    --name feedback-<timestamp>.dump.age --file feedback-<timestamp>.dump.age
+scp ~/sdanalytics-backup.key ubuntu@<public-ip>:~/restore.key    # from your own computer
+deploy/restore.sh feedback-<timestamp>.dump.age ~/restore.key
+shred -u ~/restore.key                                           # on the server, straight after
 ```
 
-The script stops the bot, restores, restarts it, runs the purge (the backup may
-hold UIDs that have expired since), and deletes the downloaded file.
+The script checks the key and file first, then stops the bot, restores, restarts it, runs
+the purge (the backup may hold UIDs that have expired since), and deletes the downloaded
+file. Nothing readable is written to disk. A harmless "could be decrypted by a future quantum
+computer" warning can appear; it is about the key type and does not stop anything.
+For an old unencrypted backup: `deploy/restore.sh --allow-plain feedback-<timestamp>.dump`.
 
 **If Oracle ever removes the VM:** create a new one (steps 2–8), then restore the
-latest backup. Backups only go back 14 days, so don't wait.
+latest backup (you'll need your private backup key). Backups only go back 14 days, so don't wait.
 
 **Shutting the project down for good:** `deploy/purge.sh` won't remove everything;
 run `docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c "DELETE FROM reporters;"`,
