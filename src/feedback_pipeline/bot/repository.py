@@ -54,6 +54,13 @@ async def load_reference_data(conn: AsyncConnection) -> ReferenceData:
     )
 
 
+def _returned_id(row: tuple | None) -> int:
+    """The id from an INSERT ... RETURNING row. A missing row means something is badly wrong."""
+    if row is None:
+        raise RuntimeError("the database returned no row for an INSERT ... RETURNING")
+    return row[0]
+
+
 async def get_or_create_reporter(conn: AsyncConnection, discord_uid: int) -> int:
     row = await (
         await conn.execute(
@@ -63,16 +70,18 @@ async def get_or_create_reporter(conn: AsyncConnection, discord_uid: int) -> int
             (discord_uid,),
         )
     ).fetchone()
-    if row is None:
-        raise RuntimeError("INSERT ... RETURNING returned no row")
-    return row[0]
+    return _returned_id(row)
 
 
 @dataclass(frozen=True)
-class NewBug:
+class NewReport:
+    """A bug report or a suggestion, ready to save. Suggestions leave the bug-only
+    fields (type, platform, steps, expected, actual) empty; the schema enforces it."""
+
     title: str
     description: str
-    bug_type_id: int
+    kind: str = "bug"  # 'bug' or 'suggestion'
+    bug_type_id: int | None = None
     system_id: int | None = None
     location_id: int | None = None
     platform_id: int | None = None
@@ -82,8 +91,8 @@ class NewBug:
     actual_behaviour: str | None = None
 
 
-async def create_bug(conn: AsyncConnection, discord_uid: int, bug: NewBug) -> int:
-    """Insert a bug report (and its reporter if new). Returns the report id."""
+async def create_report(conn: AsyncConnection, discord_uid: int, report: NewReport) -> int:
+    """Insert a report (and its reporter if new). Returns the report id."""
     reporter_id = await get_or_create_reporter(conn, discord_uid)
     row = await (
         await conn.execute(
@@ -91,26 +100,25 @@ async def create_bug(conn: AsyncConnection, discord_uid: int, bug: NewBug) -> in
                    kind, title, description, bug_type_id, system_id, location_id,
                    platform_id, version_id, steps_to_reproduce, expected_behaviour,
                    actual_behaviour, reporter_id)
-               VALUES ('bug', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
-                bug.title,
-                bug.description,
-                bug.bug_type_id,
-                bug.system_id,
-                bug.location_id,
-                bug.platform_id,
-                bug.version_id,
-                bug.steps_to_reproduce,
-                bug.expected_behaviour,
-                bug.actual_behaviour,
+                report.kind,
+                report.title,
+                report.description,
+                report.bug_type_id,
+                report.system_id,
+                report.location_id,
+                report.platform_id,
+                report.version_id,
+                report.steps_to_reproduce,
+                report.expected_behaviour,
+                report.actual_behaviour,
                 reporter_id,
             ),
         )
     ).fetchone()
-    if row is None:
-        raise RuntimeError("INSERT ... RETURNING returned no row")
-    return row[0]
+    return _returned_id(row)
 
 
 async def add_attachment(
@@ -166,27 +174,27 @@ async def has_report_card(conn: AsyncConnection, report_id: int, channel_id: int
 @dataclass(frozen=True)
 class MissingCard:
     report_id: int
-    bug: NewBug
+    report: NewReport
     created_at: datetime
     screenshot_at: tuple[int, int] | None  # (channel id, message id) of an earlier post
 
 
-async def bugs_missing_card(conn: AsyncConnection, channel_id: int) -> list[MissingCard]:
-    """Bug reports with no card in this channel, oldest first."""
+async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[MissingCard]:
+    """Reports (bugs and suggestions) with no card in this channel, oldest first."""
     rows = await (
         await conn.execute(
-            """SELECT b.id, b.title, b.description, b.bug_type_id, b.system_id, b.location_id,
-                      b.platform_id, b.version_id, b.steps_to_reproduce, b.expected_behaviour,
-                      b.actual_behaviour, b.created_at, a.discord_channel_id, a.discord_message_id
-                 FROM bugs b
-                 LEFT JOIN attachments a ON a.report_id = b.id AND a.deleted_at IS NULL
+            """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
+                      r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behaviour,
+                      r.actual_behaviour, r.id, r.created_at, a.discord_channel_id, a.discord_message_id
+                 FROM reports r
+                 LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
                 WHERE NOT EXISTS (SELECT 1 FROM report_cards c
-                                   WHERE c.report_id = b.id AND c.channel_id = %s)
-                ORDER BY b.id""",
+                                   WHERE c.report_id = r.id AND c.channel_id = %s)
+                ORDER BY r.id""",
             (channel_id,),
         )
     ).fetchall()
-    return [MissingCard(r[0], NewBug(*r[1:11]), r[11], (r[12], r[13]) if r[12] else None) for r in rows]
+    return [MissingCard(r[11], NewReport(*r[0:11]), r[12], (r[13], r[14]) if r[13] else None) for r in rows]
 
 
 async def load_all_names(conn: AsyncConnection) -> ReferenceData:

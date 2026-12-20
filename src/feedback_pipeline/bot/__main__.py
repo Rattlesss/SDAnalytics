@@ -13,7 +13,6 @@ Commands:
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 import os
 import sys
@@ -27,20 +26,13 @@ from psycopg_pool import AsyncConnectionPool
 
 from ..migrate import REPO_ROOT
 from . import repository as repo
-from .images import BadImage, convert_image
-from .staff import bug_embed
-from .validation import (
-    blank_to_none,
-    check_image,
-    parse_option_id,
-    safe_image_filename,
-)
+from .cards import clean_screenshot, post_report_card
+from .images import BadImage
+from .staff import report_embed
+from .validation import blank_to_none, check_image, parse_option_id
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
-
-# Decoding pictures takes memory; do one at a time on the small server.
-_converting = asyncio.Semaphore(1)
 
 BACKFILL_BATCH = 50  # cards per /backfill, well inside Discord's time limit for a reply
 
@@ -105,11 +97,11 @@ class FeedbackBot(discord.Client):
     async def backfill(self, channel, limit: int = BACKFILL_BATCH) -> tuple[int, int]:
         """Post cards the channel is missing. Returns (posted, still missing)."""
         async with self.pool.connection() as conn:
-            missing = await repo.bugs_missing_card(conn, channel.id)
+            missing = await repo.reports_missing_card(conn, channel.id)
             names = await repo.load_all_names(conn)
         posted = 0
         for card in missing[:limit]:
-            embed = bug_embed(card.report_id, card.bug, names)
+            embed = report_embed(card.report_id, card.report, names)
             embed.timestamp = card.created_at
             if card.screenshot_at:
                 where = "/".join(str(part) for part in (self.guild.id, *card.screenshot_at))
@@ -165,7 +157,7 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
 
-        bug = repo.NewBug(
+        bug = repo.NewReport(
             title=self.bug_title.value.strip(),
             description=self.description.value.strip(),
             steps_to_reproduce=blank_to_none(self.steps.value),
@@ -176,7 +168,7 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
 
         try:
             async with self.bot.pool.connection() as conn, conn.transaction():
-                report_id = await repo.create_bug(conn, interaction.user.id, bug)
+                report_id = await repo.create_report(conn, interaction.user.id, bug)
         except Exception:
             log.exception("saving bug report failed")
             await interaction.followup.send(
@@ -191,67 +183,21 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             ephemeral=True,
         )
 
-    async def load_screenshot(self, report_id: int) -> tuple[discord.File | None, str | None, int, str]:
-        """Download the screenshot and re-save it as a clean PNG or JPEG.
-        Returns (file to post, image type, size in bytes, note for the user)."""
-        if not self.screenshot:
-            return None, None, 0, ""
-        try:
-            data = await self.screenshot.read()
-            async with _converting:
-                # In a thread, so the bot keeps responding while it works.
-                data, image_type = await asyncio.to_thread(convert_image, data)
-        except BadImage as problem:
-            log.info("screenshot for bug #%s rejected: %s", report_id, problem)
-            return None, None, 0, f" ({problem} It wasn't kept.)"
-        except Exception:
-            log.exception("reading screenshot for bug #%s failed", report_id)
-            return None, None, 0, " (The screenshot couldn't be saved.)"
-
-        file = discord.File(io.BytesIO(data), filename=safe_image_filename(report_id, image_type))
-        return file, image_type, len(data), ""
-
-    async def post_to_staff(self, report_id: int, bug: repo.NewBug) -> str:
-        """Post the report card (and screenshot) to the report channel. The report is
-        already saved, so failures here are logged and reported, not fatal. A card that
-        fails to post can be recovered with /backfill; its screenshot can't."""
-        file, image_type, size, note = await self.load_screenshot(report_id)
-        lost = " (The screenshot couldn't be saved.)" if self.screenshot else ""
-        async with self.bot.posting:
+    async def post_to_staff(self, report_id: int, bug: repo.NewReport) -> str:
+        """Clean the screenshot (if any) and post the card. The report is already saved,
+        so problems here are logged and reported to the user, not fatal."""
+        screenshot, note = None, ""
+        if self.screenshot:
             try:
-                channel = await self.bot.report_channel()
-                if channel is None:
-                    log.warning(
-                        "bug #%s: no report channel; run /set-report-channel then /backfill", report_id
-                    )
-                    return note or lost
-                message = await channel.send(
-                    embed=bug_embed(report_id, bug, self.bot.ref, file.filename if file else None),
-                    file=file or discord.utils.MISSING,
-                )
+                screenshot = await clean_screenshot(self.screenshot)
+            except BadImage as problem:
+                log.info("screenshot for bug #%s rejected: %s", report_id, problem)
+                note = f" ({problem} It wasn't kept.)"
             except Exception:
-                log.exception("posting bug #%s to report channel failed", report_id)
-                return note or lost
-
-            try:
-                async with self.bot.pool.connection() as conn:
-                    await repo.add_report_card(conn, report_id, message.channel.id, message.id)
-                    if file and image_type:
-                        await repo.add_attachment(
-                            conn,
-                            report_id,
-                            message.channel.id,
-                            message.id,
-                            # Use the name we sent: when an image is shown inside an
-                            # embed, Discord doesn't list it in message.attachments.
-                            file.filename,
-                            image_type,  # type and size of the converted copy
-                            size,
-                        )
-            except Exception:
-                log.exception("recording card for bug #%s failed", report_id)
-                return note or lost
-        return note
+                log.exception("reading screenshot for bug #%s failed", report_id)
+                note = " (The screenshot couldn't be saved.)"
+        failed = await post_report_card(self.bot, report_id, bug, screenshot)
+        return note or (f" ({failed})" if failed else "")
 
     # discord.py's Modal.on_error takes (interaction, error); mypy also checks it against BaseView's.
     async def on_error(  # type: ignore[override]

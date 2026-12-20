@@ -59,7 +59,7 @@ def convert_image(data: bytes) -> tuple[bytes, str]:
 
 def _upright_srgb(source: Image.Image) -> Image.Image:
     """A copy of the pixels only, rotated the way the camera meant, in sRGB."""
-    picture = ImageOps.exif_transpose(source)  # before the EXIF data is thrown away
+    picture = ImageOps.exif_transpose(source) or source  # before the EXIF data is thrown away
     transparent = picture.mode in ("RGBA", "LA", "PA") or "transparency" in picture.info
     profile = picture.info.get("icc_profile")
     picture = picture.convert("RGBA" if transparent else "RGB")
@@ -68,8 +68,7 @@ def _upright_srgb(source: Image.Image) -> Image.Image:
             converted = ImageCms.profileToProfile(
                 picture, io.BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode=picture.mode
             )
-            if converted is not None:
-                picture = converted
+            picture = converted or picture
     picture.info = {}
     return picture
 
