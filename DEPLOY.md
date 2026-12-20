@@ -185,7 +185,7 @@ docker compose -f docker-compose.prod.yml logs -f bot     # Ctrl+C to stop watch
 
 Expect `migrate` to show **Exited (0)**, `db` **healthy**, `bot` **running**, and the
 bot log to end with `commands synced`. In Discord, run `/set-report-channel` to choose
-a private staff channel (and `/backfill` if reports already exist), then try `/bug`.
+a private staff channel (and `/backfill` if reports already exist), then try `/report`.
 
 Check memory once it's settled: `free -h` and `docker stats --no-stream`.
 

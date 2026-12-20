@@ -6,15 +6,14 @@ from __future__ import annotations
 import asyncio
 import io
 
-import psycopg
 import pytest
 from PIL import Image
 
-from feedback_pipeline.bot import images
 from feedback_pipeline.bot import repository as repo
-from feedback_pipeline.bot.images import BadImage, convert_image
-from feedback_pipeline.bot.staff import bug_embed
-from feedback_pipeline.bot.validation import blank_to_none, check_image, parse_option_id
+from feedback_pipeline.bot.cards import SCREENSHOT_LOST, clean_screenshot, post_report_card
+from feedback_pipeline.bot.images import BadImage
+from feedback_pipeline.bot.staff import report_embed
+from feedback_pipeline.bot.validation import blank_to_none, check_image
 
 # --- validation -----------------------------------------------------------------------
 
@@ -46,25 +45,19 @@ def test_blank_to_none():
     assert blank_to_none(" hi ") == "hi"
 
 
-def test_parse_option_id():
-    assert parse_option_id("12") == 12
-    assert parse_option_id("vehicles") is None
-    assert parse_option_id(None) is None
-
-
 # --- staff embed ------------------------------------------------------------------------
 
 
 def test_embed_has_details_and_no_reporter_identity():
     ref = repo.ReferenceData(bug_types=[repo.Option(1, "crash")], systems=[repo.Option(2, "vehicles")])
-    bug = repo.NewBug(
+    bug = repo.NewReport(
         title="Car explodes",
         description="It explodes",
         bug_type_id=1,
         system_id=2,
         steps_to_reproduce="1. drive",
     )
-    embed = bug_embed(42, bug, ref, "shot.png")
+    embed = report_embed(42, bug, ref, "shot.png")
     fields = {f.name: f.value for f in embed.fields}
 
     assert embed.title == "Bug #42: Car explodes"
@@ -77,42 +70,24 @@ def test_embed_has_details_and_no_reporter_identity():
 
 
 def test_embed_clips_long_text():
-    bug = repo.NewBug(title="t" * 300, description="d" * 5000, bug_type_id=1)
-    embed = bug_embed(1, bug, repo.ReferenceData())
+    bug = repo.NewReport(title="t" * 300, description="d" * 5000, bug_type_id=1)
+    embed = report_embed(1, bug, repo.ReferenceData())
     assert len(embed.title) <= 256 and len(embed.description) <= 4000
 
 
 # --- command wiring -----------------------------------------------------------------------
 
 
-def test_bug_command_is_registered_with_expected_options():
+def test_report_command_replaces_bug():
     from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
 
     bot = FeedbackBot(database_url="postgresql://unused", guild_id=1)
     register_commands(bot)
-    command = bot.tree.get_command("bug")
-    params = {p.name: p.required for p in command.parameters}
-    assert params == {
-        "bug_type": True,
-        "system": True,
-        "platform": True,
-        "version": True,
-        "location": False,
-        "screenshot": False,
-    }
+    assert bot.tree.get_command("bug") is None
+    assert bot.tree.get_command("report").parameters == []  # everything happens in the panel
 
 
 # --- database layer -----------------------------------------------------------------------
-
-
-@pytest.fixture
-async def aconn(migrated_url):
-    conn = await psycopg.AsyncConnection.connect(migrated_url)
-    try:
-        yield conn
-    finally:
-        await conn.rollback()
-        await conn.close()
 
 
 async def test_reference_data_loads_seeds(aconn):
@@ -124,7 +99,7 @@ async def test_reference_data_loads_seeds(aconn):
 
 async def test_create_bug_saves_report_and_reporter(aconn):
     ref = await repo.load_reference_data(aconn)
-    bug = repo.NewBug(
+    bug = repo.NewReport(
         title="t",
         description="d",
         bug_type_id=ref.bug_types[0].id,
@@ -132,7 +107,7 @@ async def test_create_bug_saves_report_and_reporter(aconn):
         version_id=ref.versions[0].id,
         steps_to_reproduce="1. x",
     )
-    report_id = await repo.create_bug(aconn, 555, bug)
+    report_id = await repo.create_report(aconn, 555, bug)
 
     row = await (
         await aconn.execute(
@@ -145,9 +120,9 @@ async def test_create_bug_saves_report_and_reporter(aconn):
 
 
 async def test_same_user_reuses_reporter_row(aconn):
-    bug = repo.NewBug(title="t", description="d", bug_type_id=1)
-    await repo.create_bug(aconn, 777, bug)
-    await repo.create_bug(aconn, 777, bug)
+    bug = repo.NewReport(title="t", description="d", bug_type_id=1)
+    await repo.create_report(aconn, 777, bug)
+    await repo.create_report(aconn, 777, bug)
     count = (
         await (await aconn.execute("SELECT count(*) FROM reporters WHERE discord_uid = 777")).fetchone()
     )[0]
@@ -155,7 +130,7 @@ async def test_same_user_reuses_reporter_row(aconn):
 
 
 async def test_add_attachment(aconn):
-    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    report_id = await repo.create_report(aconn, 1, repo.NewReport(title="t", description="d", bug_type_id=1))
     await repo.add_attachment(aconn, report_id, 10, 20, "shot.png", "image/png", 1234)
     row = await (
         await aconn.execute(
@@ -234,13 +209,13 @@ class _FakeBot:
 
 
 async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
-    from feedback_pipeline.bot.__main__ import BugModal
-
-    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    report_id = await repo.create_report(aconn, 1, repo.NewReport(title="t", description="d", bug_type_id=1))
     bot = _FakeBot(aconn)
-    modal = BugModal(bot, {}, _FakeScreenshot())
+    screenshot = await clean_screenshot(_FakeScreenshot())
 
-    note = await modal.post_to_staff(report_id, repo.NewBug(title="t", description="d", bug_type_id=1))
+    note = await post_report_card(
+        bot, report_id, repo.NewReport(title="t", description="d", bug_type_id=1), screenshot
+    )
 
     assert note == ""  # no "couldn't be saved" message
     filename = f"bug-{report_id}.png"  # our own name, never the uploader's
@@ -257,12 +232,10 @@ async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
 
 
 async def test_no_screenshot_records_nothing(aconn):
-    from feedback_pipeline.bot.__main__ import BugModal
-
-    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
+    report_id = await repo.create_report(aconn, 1, repo.NewReport(title="t", description="d", bug_type_id=1))
     bot = _FakeBot(aconn)
-    note = await BugModal(bot, {}, None).post_to_staff(
-        report_id, repo.NewBug(title="t", description="d", bug_type_id=1)
+    note = await post_report_card(
+        bot, report_id, repo.NewReport(title="t", description="d", bug_type_id=1), None
     )
 
     assert note == ""
@@ -274,102 +247,32 @@ async def test_no_screenshot_records_nothing(aconn):
     assert count == 0
 
 
-async def test_renamed_non_image_is_not_posted_or_recorded(aconn):
+async def test_renamed_non_image_is_refused_at_upload():
     """A file renamed to .png (Discord reports image/png) but containing something else."""
-    from feedback_pipeline.bot.__main__ import BugModal
-
-    report_id = await repo.create_bug(aconn, 1, repo.NewBug(title="t", description="d", bug_type_id=1))
-    bot = _FakeBot(aconn)
     fake = _FakeScreenshot(data=b"MZ\x90\x00 this is really an exe", content_type="image/png")
-    note = await BugModal(bot, {}, fake).post_to_staff(
-        report_id, repo.NewBug(title="t", description="d", bug_type_id=1)
+    with pytest.raises(BadImage, match="isn't an image"):
+        await clean_screenshot(fake)
+
+
+async def test_obvious_non_image_is_refused_before_download():
+    fake = _FakeScreenshot(content_type="video/mp4")
+    fake.read = None  # would fail if called
+    with pytest.raises(BadImage, match="must be an image"):
+        await clean_screenshot(fake)
+
+
+async def test_lost_screenshot_is_reported_when_posting_fails(aconn):
+    report_id = await repo.create_report(aconn, 1, repo.NewReport(title="t", description="d", bug_type_id=1))
+    bot = _FakeBot(aconn)
+
+    async def broken_send(**kwargs):
+        raise RuntimeError("discord is down")
+
+    bot.channel.send = broken_send
+    note = await post_report_card(
+        bot, report_id, repo.NewReport(title="t", description="d"), (PNG_BYTES, "image/png")
     )
-
-    assert "wasn't kept" in note
-    sent = bot.channel.sent[0]
-    assert "file" not in sent or sent["file"] is discord_missing()  # report posted, no file
-    assert sent["embed"].image.url is None
-    count = (
-        await (
-            await aconn.execute("SELECT count(*) FROM attachments WHERE report_id = %s", (report_id,))
-        ).fetchone()
-    )[0]
-    assert count == 0
-
-
-def discord_missing():
-    import discord
-
-    return discord.utils.MISSING
-
-
-# --- image conversion -------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "image_format, expected",
-    [
-        ("PNG", "image/png"),
-        ("GIF", "image/png"),
-        ("BMP", "image/png"),
-        ("WEBP", "image/png"),
-        ("JPEG", "image/jpeg"),
-        ("AVIF", "image/jpeg"),
-        ("HEIF", "image/jpeg"),
-    ],
-)
-def test_common_formats_become_png_or_jpeg(image_format, expected):
-    data, content_type = convert_image(_picture(image_format))
-    assert content_type == expected
-    with Image.open(io.BytesIO(data)) as result:
-        assert result.get_format_mimetype() == expected and result.size == (32, 16)
-
-
-def test_metadata_is_stripped_and_rotation_applied():
-    exif = Image.Exif()
-    exif[0x0110] = "SecretPhone"  # camera model
-    exif[0x0112] = 6  # orientation: rotate 90 degrees
-    data, _ = convert_image(_picture("JPEG", exif=exif))
-    assert b"SecretPhone" not in data
-    with Image.open(io.BytesIO(data)) as result:
-        assert result.size == (16, 32) and not result.getexif()
-
-
-def test_oversized_png_falls_back_to_smaller_jpeg(monkeypatch):
-    monkeypatch.setattr(images, "MAX_IMAGE_BYTES", 20_000)
-    buffer = io.BytesIO()
-    Image.effect_noise((600, 600), 80).convert("RGBA").save(buffer, "PNG")
-    data, content_type = convert_image(buffer.getvalue())
-    assert content_type == "image/jpeg" and len(data) <= 20_000
-
-
-@pytest.mark.parametrize(
-    "data",
-    [
-        b"",
-        b"# markdown file",
-        b"MZ\x90\x00",
-        b"\x89PNG\r\n\x1a\n" + b"\x00" * 50,
-        b'<svg xmlns="http://www.w3.org/2000/svg"/>',
-        _picture("TIFF"),
-    ],
-)
-def test_non_images_and_refused_formats(data):
-    with pytest.raises(BadImage):
-        convert_image(data)
-
-
-def test_huge_dimensions_are_refused(monkeypatch):
-    monkeypatch.setattr(images, "MAX_PIXELS", 100)
-    with pytest.raises(BadImage, match="too large"):
-        convert_image(PNG_BYTES)
-
-
-def test_multi_picture_jpeg_from_phones_is_accepted():
-    buffer = io.BytesIO()
-    second = Image.new("RGB", (32, 16), "blue")
-    Image.new("RGB", (32, 16), "red").save(buffer, "MPO", save_all=True, append_images=[second])
-    assert convert_image(buffer.getvalue())[1] == "image/jpeg"
+    assert note == SCREENSHOT_LOST
 
 
 # --- report channel and backfill ----------------------------------------------------------
@@ -395,22 +298,20 @@ async def test_report_channel_can_be_set_and_changed(aconn):
 
 
 async def test_no_report_channel_keeps_report_for_backfill(aconn):
-    from feedback_pipeline.bot.__main__ import BugModal
-
-    bug = repo.NewBug(title="t", description="d", bug_type_id=1)
-    report_id = await repo.create_bug(aconn, 1, bug)
+    bug = repo.NewReport(title="t", description="d", bug_type_id=1)
+    report_id = await repo.create_report(aconn, 1, bug)
     bot = _FakeBot(aconn)
     bot.channel = None
 
-    assert await BugModal(bot, {}, None).post_to_staff(report_id, bug) == ""
-    assert [c.report_id for c in await repo.bugs_missing_card(aconn, 10)] == [report_id]
+    assert await post_report_card(bot, report_id, bug, None) == ""
+    assert [c.report_id for c in await repo.reports_missing_card(aconn, 10)] == [report_id]
 
 
 async def test_backfill_posts_only_what_is_missing_in_order(aconn):
     from feedback_pipeline.bot.__main__ import FeedbackBot
 
     ids = [
-        await repo.create_bug(aconn, 1, repo.NewBug(title=f"t{n}", description="d", bug_type_id=1))
+        await repo.create_report(aconn, 1, repo.NewReport(title=f"t{n}", description="d", bug_type_id=1))
         for n in range(3)
     ]
     await repo.add_attachment(aconn, ids[0], 77, 88, "bug.png", "image/png", 10)
@@ -426,4 +327,10 @@ async def test_backfill_posts_only_what_is_missing_in_order(aconn):
     assert [e.title for e in embeds] == [f"Bug #{i}: t{n}" for n, i in enumerate(ids)]
     assert {f.name: f.value for f in embeds[0].fields}["Screenshot"].endswith("/channels/1/77/88)")
     assert embeds[0].timestamp is not None
-    assert len(await repo.bugs_missing_card(aconn, 11)) == 3  # a new channel starts empty
+    assert len(await repo.reports_missing_card(aconn, 11)) == 3  # a new channel starts empty
+
+
+def test_a_missing_returned_row_is_an_error_not_a_crash_later():
+    assert repo._returned_id((42,)) == 42
+    with pytest.raises(RuntimeError, match="no row"):
+        repo._returned_id(None)

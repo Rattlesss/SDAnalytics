@@ -4,7 +4,7 @@
 
 ### Infrastructure
 - Database: Postgres (free tier, e.g. Supabase)
-- Intake: Discord bot (slash commands)
+- Intake: Discord bot. `/report` opens a private panel for a bug report or a suggestion
 - Dashboard: Streamlit (planned; Supabase table editor in the meantime)
 
 
@@ -44,9 +44,15 @@ PYTHONPATH=src .venv/bin/python -m feedback_pipeline.bot
 The bot needs the `bot` and `applications.commands` scopes, and permission to send
 messages, embed links and attach files in the report channel. It posts no reporter identity there.
 
+`/report` opens a panel only the reporter can see, wherever they run it. They pick Bug or
+Suggestion, write the description in a form, choose details from dropdowns and can add one
+screenshot. Nothing is saved until **Submit**. Then the report card goes to the private report
+channel, not to where `/report` was run. A draft is kept in memory only, and is dropped after
+15 minutes without a click (an open form counts as activity for up to an hour) or when the bot restarts.
+
 Report cards only appear once a channel is chosen (needs **Manage Server**):
 - `/set-report-channel` picks the channel, and can move it later.
-- `/backfill` posts every bug report that has no card in that channel yet, oldest first, 50 at a time.
+- `/backfill` posts every report that has no card in that channel yet, oldest first, 50 at a time.
   Screenshots aren't copied: the card links to the original post if there was one.
 
 Run tests (uses throwaway databases, never touches `feedback`):
