@@ -63,6 +63,8 @@ async def get_or_create_reporter(conn: AsyncConnection, discord_uid: int) -> int
             (discord_uid,),
         )
     ).fetchone()
+    if row is None:
+        raise RuntimeError("INSERT ... RETURNING returned no row")
     return row[0]
 
 
@@ -106,6 +108,8 @@ async def create_bug(conn: AsyncConnection, discord_uid: int, bug: NewBug) -> in
             ),
         )
     ).fetchone()
+    if row is None:
+        raise RuntimeError("INSERT ... RETURNING returned no row")
     return row[0]
 
 

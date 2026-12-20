@@ -17,6 +17,7 @@ import io
 import logging
 import os
 import sys
+from typing import cast
 
 import discord
 from discord import app_commands
@@ -92,13 +93,14 @@ class FeedbackBot(discord.Client):
         except Exception:
             log.exception("reference data refresh failed; keeping previous copy")
 
-    async def report_channel(self) -> discord.abc.Messageable | None:
+    async def report_channel(self) -> discord.TextChannel | None:
         """The channel chosen with /set-report-channel, or None if there isn't one yet."""
         async with self.pool.connection() as conn:
             channel_id = await repo.get_report_channel(conn)
         if channel_id is None:
             return None
-        return self.get_channel(channel_id) or await self.fetch_channel(channel_id)
+        # /set-report-channel only accepts text channels, so that is what we stored.
+        return cast(discord.TextChannel, self.get_channel(channel_id) or await self.fetch_channel(channel_id))
 
     async def backfill(self, channel, limit: int = BACKFILL_BATCH) -> tuple[int, int]:
         """Post cards the channel is missing. Returns (posted, still missing)."""
@@ -131,21 +133,23 @@ class FeedbackBot(discord.Client):
 # The form (modal) shown after /bug
 # ---------------------------------------------------------------------------
 class BugModal(discord.ui.Modal, title="Report a bug"):
-    bug_title = discord.ui.TextInput(label="Title", max_length=200, placeholder="Short summary")
-    description = discord.ui.TextInput(
+    bug_title: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
+        label="Title", max_length=200, placeholder="Short summary"
+    )
+    description: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
         label="What happened?", style=discord.TextStyle.paragraph, max_length=4000
     )
-    steps = discord.ui.TextInput(
+    steps: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
         label="Steps to reproduce",
         style=discord.TextStyle.paragraph,
         max_length=2000,
         required=False,
         placeholder="1. Go to...\n2. Do...\n3. See...",
     )
-    expected = discord.ui.TextInput(
+    expected: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
         label="What did you expect?", style=discord.TextStyle.paragraph, max_length=1000, required=False
     )
-    actual = discord.ui.TextInput(
+    actual: discord.ui.TextInput[BugModal] = discord.ui.TextInput(
         label="What actually happened instead?",
         style=discord.TextStyle.paragraph,
         max_length=1000,
@@ -232,7 +236,7 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
             try:
                 async with self.bot.pool.connection() as conn:
                     await repo.add_report_card(conn, report_id, message.channel.id, message.id)
-                    if file:
+                    if file and image_type:
                         await repo.add_attachment(
                             conn,
                             report_id,
@@ -249,7 +253,10 @@ class BugModal(discord.ui.Modal, title="Report a bug"):
                 return note or lost
         return note
 
-    async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
+    # discord.py's Modal.on_error takes (interaction, error); mypy also checks it against BaseView's.
+    async def on_error(  # type: ignore[override]
+        self, interaction: discord.Interaction, error: Exception
+    ) -> None:
         log.exception("bug form error", exc_info=error)
         send = (
             interaction.followup.send if interaction.response.is_done() else interaction.response.send_message

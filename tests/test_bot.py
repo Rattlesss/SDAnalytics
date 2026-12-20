@@ -136,8 +136,8 @@ async def test_create_bug_saves_report_and_reporter(aconn):
 
     row = await (
         await aconn.execute(
-            "SELECT b.kind, b.steps_to_reproduce, r.discord_uid FROM bugs b JOIN reporters r ON r.id = b.reporter_id "
-            "WHERE b.id = %s",
+            "SELECT b.kind, b.steps_to_reproduce, r.discord_uid "
+            "FROM bugs b JOIN reporters r ON r.id = b.reporter_id WHERE b.id = %s",
             (report_id,),
         )
     ).fetchone()
