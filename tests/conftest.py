@@ -66,3 +66,20 @@ def db(migrated_url):
     finally:
         conn.rollback()
         conn.close()
+
+
+@pytest.fixture
+async def aconn(migrated_url):
+    """An async connection whose changes are always rolled back.
+
+    A transaction is opened up front on purpose: code under test that calls
+    `conn.transaction()` then gets a savepoint inside it. Without this, that call
+    would start (and commit) a real transaction and leak rows into later tests.
+    """
+    conn = await psycopg.AsyncConnection.connect(migrated_url)
+    try:
+        await conn.execute("SELECT 1")
+        yield conn
+    finally:
+        await conn.rollback()
+        await conn.close()
