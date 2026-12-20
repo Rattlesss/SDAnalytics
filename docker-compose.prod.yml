@@ -12,6 +12,18 @@ x-logging: &logging
     max-size: "10m"   # keep logs from filling the disk
     max-file: "3"
 
+# Locked-down settings for the app containers: no extra privileges, no Linux capabilities,
+# a read-only filesystem (only /tmp is writable, in memory) and a cap on process count.
+x-hardened: &hardened
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  pids_limit: 100
+
 services:
   db:
     image: postgres:16
@@ -40,11 +52,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 320m
     logging: *logging
 
   # Applies any new migrations, then exits. The bot waits for it to succeed.
   migrate:
+    <<: *hardened
     build: .
     command: ["python", "-m", "feedback_pipeline.migrate"]
     environment:
@@ -57,6 +72,7 @@ services:
     logging: *logging
 
   bot:
+    <<: *hardened
     build: .
     restart: unless-stopped
     environment:
