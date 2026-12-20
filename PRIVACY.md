@@ -4,7 +4,7 @@ This explains, in plain language, what the SurrounDead feedback bot keeps about 
 It is written for players. If anything here is unclear, ask a moderator in our Discord server
 (discord.gg/Surroundead).
 
-> **Status:** draft for the maintainer to review. The contact address is a placeholder.
+> **Status:** pre-production draft.
 > This is not legal advice.
 
 ## Who is responsible
