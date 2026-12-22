@@ -9,6 +9,7 @@ from PIL import Image
 from fakes import (
     FakeBot,
     FakeInteraction,
+    as_admin,
     buttons,
     full_bug,
     make_ref,
@@ -144,7 +145,10 @@ async def test_suggestion_is_saved_and_gets_its_own_card(aconn):
     report_id = await repo.create_report(
         aconn, 9, repo.NewReport(title="More cars", description="Please", kind="suggestion", system_id=1)
     )
-    row = await (await aconn.execute("SELECT kind FROM suggestions WHERE id = %s", (report_id,))).fetchone()
+    async with as_admin(aconn):
+        row = await (
+            await aconn.execute("SELECT kind FROM suggestions WHERE id = %s", (report_id,))
+        ).fetchone()
     assert row == ("suggestion",)
 
     missing = await repo.reports_missing_card(aconn, 10)

@@ -83,6 +83,7 @@ def db(migrated_url):
 async def aconn(migrated_url):
     """An async connection whose changes are always rolled back.
 
+    It runs as `bot_rw`, the bot's limited database role (see tests/test_bot_role.py).
     A transaction is opened up front on purpose: code under test that calls
     `conn.transaction()` then gets a savepoint inside it. Without this, that call
     would start (and commit) a real transaction and leak rows into later tests.
@@ -90,6 +91,9 @@ async def aconn(migrated_url):
     conn = await psycopg.AsyncConnection.connect(migrated_url)
     try:
         await conn.execute("SELECT 1")
+        # Work as the bot's own role, exactly as in production: if the bot's code ever needs something
+        # its grants don't give it, a test fails here instead of the bot failing on the server.
+        await conn.execute("SET ROLE bot_rw")
         yield conn
     finally:
         await conn.rollback()

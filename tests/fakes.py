@@ -13,6 +13,17 @@ from feedback_pipeline.bot import report_draft as rd
 from feedback_pipeline.bot import repository as repo
 
 
+@asynccontextmanager
+async def as_admin(conn):
+    """Look at the data as a person with full access would. The bot's own role can't read the `bugs`
+    and `suggestions` views, on purpose, so tests that check results through them step out of it here."""
+    await conn.execute("RESET ROLE")
+    try:
+        yield conn
+    finally:
+        await conn.execute("SET ROLE bot_rw")
+
+
 class FakeResponse:
     def __init__(self, interaction):
         self.interaction = interaction

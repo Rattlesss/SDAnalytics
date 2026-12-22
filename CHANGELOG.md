@@ -13,6 +13,12 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.6.11
+-# December 22, 2026 · pre-release
+
+## Changed
+- Database configuration: the bot now connects with its own limited login instead of the database's main user. Migration `009` adds the `bot_rw` group; the migration runner creates the login from the new `BOT_DB_PASSWORD` setting in `.env`. No behavior change.
+
 >>> # Feedback Bot v0.6.10
 -# December 22, 2026 · pre-release
 
