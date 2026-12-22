@@ -24,6 +24,14 @@ The player-facing version of this section is [PRIVACY.md](PRIVACY.md); tests kee
 - Both run through `purge_resolved_pii()` in `db/migrations/002_reports.sql`.
 
 
+### Dashboard data
+A dashboard reads the `dashboard_reports` view through the `dashboard_ro` role (migration `006`). The view has
+plain names and no reporter or Discord message IDs, and the role can read that one view and nothing else, so a
+dashboard can never show who sent a report. Any new column is a deliberate privacy decision:
+`tests/test_dashboard_access.py` lists the allowed columns. When a dashboard exists, create its login on the
+server with `CREATE ROLE dashboard LOGIN PASSWORD '...' IN ROLE dashboard_ro;`.
+
+
 ### Local setup
 ```bash
 cp .env.example .env
