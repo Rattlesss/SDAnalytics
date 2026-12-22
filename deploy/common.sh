@@ -25,3 +25,8 @@ compose() {
 PG_USER="$(env_get POSTGRES_USER)"
 # shellcheck disable=SC2034
 PG_DB="$(env_get POSTGRES_DB)"
+
+# Like env_get, but a missing key just gives an empty string.
+env_get_optional() {
+    grep -E "^$1=" .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true
+}

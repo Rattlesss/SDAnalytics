@@ -122,6 +122,12 @@ def test_the_updating_message_is_plain_and_kind():
 # --- the contract with deploy/update.sh ------------------------------------------------------
 
 
+def test_the_updater_reads_the_same_file_names_the_bot_writes():
+    script = (ROOT / "deploy" / "drain.sh").read_text()
+    assert f"{mt.DEFAULT_STATE_DIR}/{mt.OPEN_DRAFTS}" in script
+    assert f"{mt.DEFAULT_STATE_DIR}/{mt.DRAINING}" in script
+
+
 def test_the_files_live_in_a_private_in_memory_folder_of_the_bot_container():
     # Not the shared /tmp: a folder only the bot's own user can use, which vanishes with the container.
     compose = (ROOT / "docker-compose.prod.yml").read_text()

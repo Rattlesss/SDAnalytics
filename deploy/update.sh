@@ -13,14 +13,32 @@
 #     release is skipped until a newer one appears (so a broken release can't rebuild in a loop).
 #   - Uncommitted edits on the server stop the update instead of being overwritten.
 #
+# It also waits for a quiet moment, so nobody loses a half-written report (see drain.sh):
+#   - UPDATE_WINDOW_UTC in .env (e.g. 03:00-05:00) limits updates to those hours. Empty = any time.
+#   - It waits until no /report drafts are open, and tries again at its next run if some are.
+#   - Just before the swap it closes the door on NEW drafts (they get "try again in a minute").
+#   - After UPDATE_DEFER_LIMIT_SECONDS (default 3 hours) of waiting it updates anyway.
+#   - "update.sh --now" skips the window and the long wait, but still lets open drafts finish
+#     (up to UPDATE_DRAIN_GRACE_SECONDS, default 120).
+#
 # UPDATE_SETTLE_SECONDS (default 25): how long to wait before checking the bot is up.
 # UPDATE_BACKUP_CMD: the backup command (default deploy/backup.sh).
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
+# shellcheck source=drain.sh
+source "$(dirname "$0")/drain.sh"
+
+force_now=0
+case "${1:-}" in
+    "") ;;
+    --now) force_now=1 ;;
+    *) echo "usage: deploy/update.sh [--now]" >&2; exit 2 ;;
+esac
 
 git_dir="$(git rev-parse --absolute-git-dir)"
 state_file="${git_dir}/sdanalytics-deployed"   # inside .git, so it never shows up as a local change
 failed_file="${git_dir}/sdanalytics-failed"
+deferred_file="${git_dir}/sdanalytics-deferred"  # when we first had to wait for a quiet moment
 backup_cmd="${UPDATE_BACKUP_CMD:-${REPO_DIR}/deploy/backup.sh}"
 
 exec 9>"${git_dir}/sdanalytics-update.lock"
@@ -59,10 +77,38 @@ if [[ "$(cat "$failed_file" 2>/dev/null || true)" == "$newest" ]]; then
     exit 0
 fi
 
+if ((!force_now)) && ! in_deploy_window; then
+    echo "update: ${newest} is ready; waiting for the deploy window (UPDATE_WINDOW_UTC)"
+    exit 0
+fi
+
+overdue=0
+if ((!force_now)) && drafts_are_open; then
+    if waited_too_long; then
+        overdue=1
+        echo "update: waited too long for a quiet moment; updating anyway"
+    else
+        echo "update: ${newest} is ready, but $(open_drafts) /report draft(s) are open; will try again"
+        exit 0
+    fi
+fi
+
 echo "update: ${current} -> ${newest}"
 if ! bash -c "$backup_cmd"; then
     echo "error: backup failed; not deploying ${newest}" >&2
     exit 1
+fi
+
+# From here until the swap, new /report runs get "try again in a minute". Whatever happens,
+# the door is opened again when this script ends (the new bot also starts with it open).
+trap reopen_door EXIT
+close_door
+if ((force_now || overdue)); then
+    wait_for_quiet "${UPDATE_DRAIN_GRACE_SECONDS:-120}" ||
+        echo "update: some drafts were still open after the grace period; updating anyway"
+elif drafts_are_open; then
+    echo "update: someone just started a /report draft; will try again"
+    exit 0
 fi
 
 bot_is_running() {
@@ -73,7 +119,7 @@ bot_is_running() {
 git checkout --quiet --detach "$newest"
 if compose up -d --build && bot_is_running; then
     echo "$newest" > "$state_file"
-    rm -f "$failed_file"
+    rm -f "$failed_file" "$deferred_file"
     echo "update: now running ${newest}"
     exit 0
 fi
