@@ -20,7 +20,10 @@ types:
 
 security:  ## code, dependencies and leaked secrets
 	$(BIN)bandit -q -r src
-	$(BIN)pip-audit -r requirements.txt
+	# One known exception: GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath divide on a crafted TIFF). Pillow has no fixed
+	# release yet, we never call ImageMath and we refuse TIFF; tests/test_known_vulnerabilities.py guards that.
+	# Remove this ignore as soon as a fixed Pillow is out (Dependabot will propose it).
+	$(BIN)pip-audit -r requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
 	gitleaks git --no-banner --redact
 
 test:
