@@ -9,6 +9,7 @@ import io
 import pytest
 from PIL import Image
 
+from fakes import as_admin
 from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.cards import SCREENSHOT_LOST, clean_screenshot, post_report_card
 from feedback_pipeline.bot.images import BadImage
@@ -109,13 +110,14 @@ async def test_create_bug_saves_report_and_reporter(aconn):
     )
     report_id = await repo.create_report(aconn, 555, bug)
 
-    row = await (
-        await aconn.execute(
-            "SELECT b.kind, b.steps_to_reproduce, r.discord_uid "
-            "FROM bugs b JOIN reporters r ON r.id = b.reporter_id WHERE b.id = %s",
-            (report_id,),
-        )
-    ).fetchone()
+    async with as_admin(aconn):
+        row = await (
+            await aconn.execute(
+                "SELECT b.kind, b.steps_to_reproduce, r.discord_uid "
+                "FROM bugs b JOIN reporters r ON r.id = b.reporter_id WHERE b.id = %s",
+                (report_id,),
+            )
+        ).fetchone()
     assert row == ("bug", "1. x", 555)
 
 
