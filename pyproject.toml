@@ -21,7 +21,7 @@ select = ["E", "W", "F", "B", "S", "UP", "SIM", "ASYNC", "RUF"]
 # Tests may assert, and use throwaway database names built from f-strings.
 "tests/*" = ["S101", "S608"]
 # This test runs fixed git/bash commands against its own temp folders: no untrusted input.
-"tests/test_deploy_update.py" = ["S603", "S607"]
+"tests/deploy_world.py" = ["S603", "S607"]
 
 [tool.mypy]
 python_version = "3.14"
