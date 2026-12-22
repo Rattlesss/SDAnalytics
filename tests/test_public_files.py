@@ -81,6 +81,19 @@ def test_the_readme_has_the_sections_a_visitor_looks_for():
         assert wanted in headings, f"README needs a '{wanted}' section"
 
 
+def test_the_readme_explains_who_maintains_it_and_how_ai_is_used():
+    body = " ".join(README.split("## About the maintainer and AI use")[-1].split("\n## ")[0].split())
+    assert "## About the maintainer and AI use" in README
+    assert "IT automation assistant" in body
+    assert "aid" in body and "not a replacement" in body
+    assert "reviewed by the maintainer before" in body
+    assert "Claude Code" in body  # AI use is stated openly
+
+
+def test_the_ai_note_is_stated_once():
+    assert README.count("Claude Code") == 1
+
+
 def test_the_readme_has_no_leftovers_from_the_first_plan():
     assert "Supabase" not in README
     assert "Streamlit" not in README

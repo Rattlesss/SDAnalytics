@@ -53,8 +53,15 @@ The player-facing version is [PRIVACY.md](PRIVACY.md); tests keep the numbers in
 - **Mutation testing** (`make mutate`) deliberately breaks the code to find tests that don't notice.
 - **Small, versioned PRs.** About 400 changed lines at most, files under 300 lines (a test enforces it),
   and every PR states its version or "none (internal)". Working rules: [AGENTS.md](AGENTS.md).
-- **Built with AI assistance.** Much of the code was written with Claude Code under those rules; the
-  design decisions, review and merge decisions are the maintainer's.
+
+
+## About the maintainer and AI use
+The maintainer works as an IT automation assistant, and this project is their own work to design, run and answer
+for. AI (Claude Code) is used as an aid, not a replacement for the maintainer's own abilities: it speeds up
+writing code and tests, while the maintainer decides what gets built, how, and whether it ships. **All code is
+reviewed by the maintainer before it is pulled in.** Every change goes through a pull request with tests and the
+checks above, and nothing is released or deployed without the maintainer's say-so. The design, the privacy
+decisions and the responsibility for the result are the maintainer's.
 
 
 ## Run it locally
