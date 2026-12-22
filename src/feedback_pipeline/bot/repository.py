@@ -154,6 +154,46 @@ async def get_report_channel(conn: AsyncConnection) -> int | None:
     return row[0] if row else None
 
 
+@dataclass(frozen=True)
+class ChangelogChannel:
+    channel_id: int
+    announce_after: str  # the version the bot was running when this channel was chosen
+
+
+async def set_changelog_channel(conn: AsyncConnection, channel_id: int, current_version: str) -> None:
+    """Choose the channel. Choosing the same one again keeps its starting point; a new one starts now."""
+    await conn.execute(
+        """INSERT INTO changelog_channel (channel_id, announce_after) VALUES (%s, %s)
+           ON CONFLICT (id) DO UPDATE SET
+               announce_after = CASE WHEN changelog_channel.channel_id = EXCLUDED.channel_id
+                                     THEN changelog_channel.announce_after
+                                     ELSE EXCLUDED.announce_after END,
+               channel_id = EXCLUDED.channel_id,
+               updated_at = now()""",
+        (channel_id, current_version),
+    )
+
+
+async def get_changelog_channel(conn: AsyncConnection) -> ChangelogChannel | None:
+    row = await (await conn.execute("SELECT channel_id, announce_after FROM changelog_channel")).fetchone()
+    return ChangelogChannel(row[0], row[1]) if row else None
+
+
+async def posted_versions(conn: AsyncConnection, channel_id: int) -> set[str]:
+    cursor = await conn.execute("SELECT version FROM changelog_posts WHERE channel_id = %s", (channel_id,))
+    return {row[0] for row in await cursor.fetchall()}
+
+
+async def record_changelog_post(
+    conn: AsyncConnection, channel_id: int, version: str, message_id: int
+) -> None:
+    await conn.execute(
+        """INSERT INTO changelog_posts (channel_id, version, message_id) VALUES (%s, %s, %s)
+           ON CONFLICT (channel_id, version) DO UPDATE SET message_id = EXCLUDED.message_id""",
+        (channel_id, version, message_id),
+    )
+
+
 async def add_report_card(conn: AsyncConnection, report_id: int, channel_id: int, message_id: int) -> None:
     await conn.execute(
         """INSERT INTO report_cards (report_id, channel_id, message_id) VALUES (%s, %s, %s)

@@ -33,7 +33,17 @@ EXPECTED_COLUMNS = [
     "resolved_at",
     "has_screenshot",
 ]
-RAW_TABLES = ["reporters", "reports", "attachments", "report_cards", "report_channel", "bugs", "suggestions"]
+RAW_TABLES = [
+    "reporters",
+    "reports",
+    "attachments",
+    "report_cards",
+    "report_channel",
+    "changelog_channel",
+    "changelog_posts",
+    "bugs",
+    "suggestions",
+]
 
 
 def as_dashboard(db, sql, params=()):
