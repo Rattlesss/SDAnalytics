@@ -9,6 +9,7 @@ import discord
 import pytest
 from discord import app_commands
 
+from feedback_pipeline.bot import maintenance as mt
 from feedback_pipeline.bot import report_panel as rp
 from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands, require_env
@@ -273,3 +274,39 @@ def test_require_env(monkeypatch):
 
 def test_unused_discord_import_guard():
     assert discord.utils.MISSING is not None
+
+
+# --- while the bot is being swapped for a new version ----------------------------------------
+
+
+async def test_new_reports_are_asked_to_wait_while_the_bot_is_updating(bot, bot_state_dir):
+    (bot_state_dir / mt.DRAINING).touch()
+    interaction = _Interaction(user_id=7)
+    await _command(bot, "report")(interaction)
+    ((args, kwargs),) = interaction.response.sent
+    assert args == (mt.UPDATING,) and kwargs == {"ephemeral": True}
+    assert 7 not in bot.report_panels  # no draft was started, so nothing can be lost
+
+
+async def test_someone_already_writing_a_report_can_carry_on_while_it_updates(bot, bot_state_dir):
+    first = _Interaction(user_id=7)
+    await _command(bot, "report")(first)
+    old = first.response.sent[0][1]["view"]
+    (bot_state_dir / mt.DRAINING).touch()
+    second = _Interaction(user_id=7)
+    await _command(bot, "report")(second)
+    new = second.response.sent[0][1]["view"]
+    assert isinstance(new, rp.ReportPanel) and old.state == "replaced"
+    new.timer.cancel()
+
+
+async def test_reports_work_again_once_the_update_flag_is_gone(bot, bot_state_dir):
+    flag = bot_state_dir / mt.DRAINING
+    flag.touch()
+    await _command(bot, "report")(_Interaction(user_id=7))
+    flag.unlink()
+    again = _Interaction(user_id=7)
+    await _command(bot, "report")(again)
+    view = again.response.sent[0][1]["view"]
+    assert isinstance(view, rp.ReportPanel)
+    view.timer.cancel()

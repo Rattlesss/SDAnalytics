@@ -8,6 +8,11 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.8 - 2026-12-22
+### Changed
+- Bot updates now wait until nobody is in the middle of writing a report, so an update never throws away
+  your draft. If you run `/report` just as an update starts, you're asked to try again in a minute.
+
 ## 0.6.7 - 2026-12-22
 ### Changed
 - Behind-the-scenes maintenance. Nothing changes for you.

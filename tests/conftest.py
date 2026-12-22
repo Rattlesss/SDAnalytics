@@ -16,6 +16,15 @@ from psycopg.conninfo import make_conninfo
 from feedback_pipeline.migrate import MigrationError, database_url_from_env, migrate
 
 
+@pytest.fixture(autouse=True)
+def bot_state_dir(tmp_path, monkeypatch):
+    """Keep the bot's hand-off files (draft count, draining flag) out of the real /tmp."""
+    from feedback_pipeline.bot import maintenance
+
+    monkeypatch.setattr(maintenance, "STATE_DIR", tmp_path)
+    return tmp_path
+
+
 @pytest.fixture(scope="session")
 def admin_url() -> str:
     try:

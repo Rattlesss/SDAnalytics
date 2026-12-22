@@ -73,6 +73,12 @@ services:
 
   bot:
     <<: *hardened
+    # The bot's own private, in-memory folder: it tells the updater how many /report drafts are open
+    # (see src/feedback_pipeline/bot/maintenance.py). Owned by the bot's user (uid 10001, see Dockerfile).
+    # Listing tmpfs here replaces the shared list above, so /tmp is repeated.
+    tmpfs:
+      - /tmp:size=64m
+      - /run/sdbot:size=1m,mode=0700,uid=10001,gid=10001
     build: .
     restart: unless-stopped
     environment:
