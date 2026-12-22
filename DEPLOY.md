@@ -247,6 +247,16 @@ sudo systemctl daemon-reload && sudo systemctl enable --now sdanalytics-update.t
 sudo systemctl start sdanalytics-update.service && journalctl -u sdanalytics-update -n 20 --no-pager
 ```
 
+**Keep containers away from Oracle's metadata service** (one-time; the updater can't install units):
+
+```bash
+sudo cp deploy/systemd/sdanalytics-imds-block.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now sdanalytics-imds-block.service
+```
+
+Check: from the bot container, a connection to `169.254.169.254:80` should time out (see
+`tests/test_imds_block.py` for why). The server's own backups are not affected.
+
 Watch it: `journalctl -u sdanalytics-update -n 50 --no-pager` and `systemctl list-timers 'sdanalytics-*'`.
 Pause it: `sudo systemctl disable --now sdanalytics-update.timer`. Don't edit files on the server:
 uncommitted changes stop the update on purpose.
