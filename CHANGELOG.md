@@ -13,6 +13,12 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.6.10
+-# December 22, 2026 · pre-release
+
+## Changed
+- The updater checks `.env` before deploying a release. If the release's compose file requires a setting (`${NAME:?...}`) that `.env` lacks or leaves empty, nothing is touched: no backup, no swap, no rollback. It reports the setting's name and deploys on its next run once the setting is added.
+
 >>> # Feedback Bot v0.6.9
 -# December 21, 2026 · pre-release
 

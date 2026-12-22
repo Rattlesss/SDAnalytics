@@ -131,9 +131,11 @@ class SimpleWorld:
     def calls(self):
         return self.log.read_text().splitlines()
 
-    def release_on_main(self, tag):
+    def release_on_main(self, tag, compose=None):
         git(self.work, "checkout", "-q", "main")
         (self.work / "VERSION").write_text(tag)
+        if compose is not None:
+            (self.work / "docker-compose.prod.yml").write_text(compose)
         git(self.work, "add", "-A")
         git(self.work, "commit", "-q", "-m", tag)
         git(self.work, "tag", tag)
