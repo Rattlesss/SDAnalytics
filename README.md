@@ -7,7 +7,7 @@ get a clean card in a private channel. Reports become rows in Postgres instead o
 Self-hosted on one free-tier VM, updated by tagging a release, and designed so the data it keeps about
 people is as small as possible. Maintained in spare time.
 
-Python 3.14 · discord.py · Postgres 16 · Docker Compose · GitHub Actions · about 500 tests, 95%+ coverage
+Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Docker Compose · GitHub Actions · about 500 tests, 95%+ coverage
 
 
 ## What it does
@@ -76,4 +76,6 @@ Work in progress, maintained in spare time. Version history: [CHANGELOG.md](CHAN
 
 
 ## License
-Source-available for reading only; all rights reserved. See [LICENSE](LICENSE).
+[PolyForm Strict 1.0.0](LICENSE) plus [additional terms](LICENSE-ADDENDUM.md): source-available to read and
+evaluate. No redistribution, no modified copies, no running it for other people, no model training.
+For any other use, ask.

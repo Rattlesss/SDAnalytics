@@ -1,37 +1,70 @@
 """What a stranger sees first: the license, the README, and the docs that tell people how we work."""
 
+import hashlib
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-LICENSE = (ROOT / "LICENSE").read_text(encoding="utf-8") if (ROOT / "LICENSE").exists() else ""
 
 # Wording that describes how release notes are written must say what is done, not what is left out.
 DOCS_FOR_OUTSIDERS = ["README.md", "AGENTS.md", ".github/pull_request_template.md"]
 CONCEALMENT = re.compile(r"hide all|leave out all|no security items|security detail", re.IGNORECASE)
 
 
-def test_there_is_a_license_and_it_says_all_rights_are_reserved():
-    assert "All rights reserved" in LICENSE
+# The official text of the PolyForm Strict License 1.0.0 (https://polyformproject.org/licenses/strict/1.0.0).
+# It is used word for word so it stays a recognized license: our own wishes go in LICENSE-ADDENDUM.md.
+STRICT_SHA256 = "e2361f52ad5be22b937a6e983c824a534c5cffa454b6c34af2f8ce0c2cdf7c1a"
+ADDENDUM = (
+    (ROOT / "LICENSE-ADDENDUM.md").read_text(encoding="utf-8")
+    if (ROOT / "LICENSE-ADDENDUM.md").exists()
+    else ""
+)
 
 
-def test_the_license_names_what_is_not_allowed():
-    lowered = LICENSE.lower()
-    for action in ("copy", "fork", "modify", "run", "distribute", "commercial", "machine-learning"):
-        assert action in lowered, f"LICENSE should say something about: {action}"
+def test_the_license_is_the_unmodified_polyform_strict_text():
+    assert hashlib.sha256((ROOT / "LICENSE").read_bytes()).hexdigest() == STRICT_SHA256
 
 
-def test_the_license_allows_what_github_itself_requires():
-    assert "Terms of Service" in LICENSE  # public repos can always be viewed and forked on GitHub
+def test_the_addendum_is_part_of_the_license_terms_and_wins_a_conflict():
+    lowered = ADDENDUM.lower()
+    assert "polyform strict license 1.0.0" in lowered
+    assert "additional terms" in lowered
+    assert "controls" in lowered  # on a conflict the addendum controls
+    assert "severab" in lowered or "unenforceable" in lowered
 
 
-def test_the_license_has_a_year_and_an_owner():
-    assert re.search(r"Copyright \(c\) 20\d\d \S+", LICENSE)
+def test_the_addendum_forbids_running_it_for_anyone_else():
+    lowered = ADDENDUM.lower()
+    for phrase in ("discord", "host", "other people", "service"):
+        assert phrase in lowered, f"addendum should address: {phrase}"
+
+
+def test_the_addendum_forbids_training_models_on_the_code():
+    lowered = ADDENDUM.lower()
+    assert "machine-learning" in lowered
+    assert "train" in lowered
+
+
+def test_the_addendum_covers_forks_and_asks_for_written_permission():
+    lowered = ADDENDUM.lower()
+    assert "fork" in lowered
+    assert "written permission" in lowered
+
+
+def test_the_addendum_names_the_owner_and_year():
+    assert re.search(r"Copyright \(c\) 20\d\d \S+", ADDENDUM)
+
+
+def test_the_addendum_leaves_the_owner_and_the_law_alone():
+    lowered = ADDENDUM.lower()
+    assert "licensor" in lowered and "own use" in lowered
+    assert "fair use" in lowered
 
 
 def test_the_readme_links_to_the_license_and_the_privacy_page():
     assert "(LICENSE)" in README
+    assert "(LICENSE-ADDENDUM.md)" in README
     assert "(PRIVACY.md)" in README
 
 
