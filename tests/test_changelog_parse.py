@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import logging
 from pathlib import Path
 
@@ -127,7 +128,7 @@ def test_loading_reads_the_real_file_by_default():
 def test_a_missing_file_means_no_entries_and_a_log_line(tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         assert cl.load_entries(tmp_path / "nope.md") == []
-    assert "changelog" in caplog.text.lower()
+    assert [r.getMessage() for r in caplog.records] == ["changelog unavailable: the file could not be read"]
 
 
 def test_a_broken_file_means_no_entries_and_a_log_line(tmp_path, caplog):
@@ -135,10 +136,24 @@ def test_a_broken_file_means_no_entries_and_a_log_line(tmp_path, caplog):
     path.write_text(log_of(entry("1.2.3"), entry("1.2.3")))
     with caplog.at_level(logging.WARNING):
         assert cl.load_entries(path) == []
-    assert "twice" in caplog.text
+    assert [r.getMessage() for r in caplog.records] == ["changelog unavailable: version 1.2.3 appears twice"]
 
 
 def test_the_dockerfile_ships_the_changelog_to_where_the_bot_looks():
     assert "COPY CHANGELOG.md" in (ROOT / "Dockerfile").read_text()
     assert cl.CHANGELOG_PATH == cl.REPO_ROOT / "CHANGELOG.md"
     assert "CHANGELOG" not in (ROOT / ".dockerignore").read_text()
+
+
+def test_the_file_is_always_read_as_utf8_whatever_the_machines_default(tmp_path, monkeypatch):
+    encodings, real_read_text = [], Path.read_text
+
+    def spy(self, *args, **kwargs):
+        encodings.append(kwargs.get("encoding"))
+        return real_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", spy)
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text(log_of(entry("1.2.3")), encoding="utf-8")  # the date line holds a '·'
+    assert cl.load_entries(path)
+    assert codecs.lookup(encodings[0]).name == "utf-8"

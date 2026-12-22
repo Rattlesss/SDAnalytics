@@ -29,7 +29,17 @@ security:  ## code, dependencies and leaked secrets
 test:
 	$(BIN)pytest --cov
 
-mutate:  ## slow: run before merging bigger changes, not on every commit
-	$(BIN)mutmut run
+# Mutation testing: change the code a little (flip a comparison, drop a line) and re-run the tests. A change
+# the tests don't notice is a gap in the tests. Needs the test database, like `make test`. About 30 seconds.
+#   make mutate                   every logic module (the list is in pyproject.toml)
+#   make mutate MODULE=changelog  just one: changelog, images, report_draft, announce, maintenance, validation
+MODULE ?=
+
+mutate:  ## find gaps in the tests (about 30 s); run before merging a logic change, MODULE=changelog for one
+	$(RM) -r mutants
+	$(BIN)mutmut run $(if $(MODULE),"feedback_pipeline.bot.$(MODULE).*")
+	@echo "--- survivors: each needs a test, or a reason it cannot matter (see AGENTS.md) ---"
+	@for name in $$($(BIN)mutmut results 2>/dev/null | grep survived | cut -d: -f1); do \
+		echo "$$name"; $(BIN)mutmut show $$name 2>/dev/null | grep -E '^[-+]( |[^-+])'; done; true
 
 check: lint types security test  ## everything except mutate

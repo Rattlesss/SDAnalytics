@@ -144,7 +144,9 @@ async def test_a_failing_disk_is_reported_once_not_on_every_change(tmp_path, mon
         for user in range(5):
             panels[user] = object()
     assert caplog.text.count("couldn't record") == 1
-    assert "an update can't wait for open drafts" in caplog.text  # says why it matters
+    assert [r.getMessage() for r in caplog.records] == [
+        "couldn't record the open draft count; an update can't wait for open drafts"
+    ]
 
 
 def test_nothing_in_the_status_files_could_hold_a_name():

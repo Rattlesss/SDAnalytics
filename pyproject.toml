@@ -42,5 +42,45 @@ show_missing = true
 skip_covered = true
 
 [tool.mutmut]
-paths_to_mutate = ["src/feedback_pipeline/bot/"]
-tests_dir = ["tests/"]
+# Mutation testing (`make mutate`, see AGENTS.md): the logic modules, not the Discord screens.
+# mutmut runs the code from a copy in `mutants/`, so everything the tests read has to be copied too.
+source_paths = ["src/feedback_pipeline/"]
+only_mutate = [
+    "src/feedback_pipeline/bot/announce.py",
+    "src/feedback_pipeline/bot/changelog.py",
+    "src/feedback_pipeline/bot/images.py",
+    "src/feedback_pipeline/bot/maintenance.py",
+    "src/feedback_pipeline/bot/report_draft.py",
+    "src/feedback_pipeline/bot/validation.py",
+]
+also_copy = [
+    "pytest.ini",  # sets `pythonpath = src`, so the copied tests find the copied code
+    "db/",  # the real migrations, which the database tests apply
+    "deploy/",
+    "CHANGELOG.md",
+    "PRIVACY.md",
+    "DEPLOY.md",
+    "AGENTS.md",
+    ".gitignore",
+    "Dockerfile",
+    "docker-compose.prod.yml",
+    ".dockerignore",
+]
+# Only the tests that exercise those modules. They need the test Postgres (docker compose up -d).
+pytest_add_cli_args_test_selection = [
+    "tests/test_bot.py",
+    "tests/test_changelog_commands.py",
+    "tests/test_changelog_parse.py",
+    "tests/test_changelog_posting.py",
+    "tests/test_changelog_store.py",
+    "tests/test_commands.py",
+    "tests/test_images.py",
+    "tests/test_images_pixels.py",
+    "tests/test_maintenance.py",
+    "tests/test_privacy.py",
+    "tests/test_report_draft.py",
+    "tests/test_report_draft_text.py",
+    "tests/test_report_forms.py",
+    "tests/test_report_panel.py",
+    "tests/test_validation.py",
+]

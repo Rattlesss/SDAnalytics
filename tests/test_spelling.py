@@ -20,7 +20,7 @@ BRITISH = re.compile(
     re.IGNORECASE,
 )
 SUFFIXES = {".py", ".md", ".sh", ".sql", ".yml", ".yaml", ".toml", ".service", ".timer", ".txt"}
-SKIP_DIRS = {".git", ".venv", "node_modules", ".mypy_cache", ".pytest_cache", ".ruff_cache"}
+SKIP_DIRS = {".git", ".venv", "node_modules", ".mypy_cache", ".pytest_cache", ".ruff_cache", "mutants"}
 HISTORY = {
     "db/migrations/004_bug_fields_and_views.sql",
     "db/migrations/006_dashboard_view.sql",
