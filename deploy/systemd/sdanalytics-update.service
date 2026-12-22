@@ -7,6 +7,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=ubuntu
+# The backup it takes first needs `oci`, which pipx installs into ~/.local/bin.
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/home/ubuntu/SDAnalytics/deploy/update.sh
 # A rebuild on the 1 GB server can be slow; don't let a stuck one hang forever.
 TimeoutStartSec=20min
