@@ -13,6 +13,16 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.6.9
+-# December 21, 2026 · pre-release
+
+## Added
+- `/set-changelog-channel` (Manage Server) chooses where release notes are posted. When a new version starts, the bot posts that version's `CHANGELOG.md` entry there once, so the post doubles as confirmation that an update landed. Choosing a channel never posts old entries on its own.
+- `/backfill-changelog` posts every entry the channel hasn't had yet, oldest first. `preview` lists them without posting. A different channel (or a new server) starts empty.
+
+## Changed
+- The image now ships `CHANGELOG.md`. Migration `007` adds `changelog_channel` and `changelog_posts` (channel and message IDs only).
+
 >>> # Feedback Bot v0.6.8
 -# December 21, 2026 · pre-release
 
