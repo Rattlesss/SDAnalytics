@@ -139,8 +139,8 @@ class ReportDraft:
             description=self.description or "",
             kind=BUG,
             steps_to_reproduce=self.steps,
-            expected_behaviour=self.expected,
-            actual_behaviour=self.actual,
+            expected_behavior=self.expected,
+            actual_behavior=self.actual,
             **ids,
         )
 

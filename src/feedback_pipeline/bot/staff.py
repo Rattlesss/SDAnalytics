@@ -46,8 +46,8 @@ def report_embed(
         embed.add_field(name="Version", value=name("versions", report.version_id))
     for label, text in (
         ("Steps to reproduce", report.steps_to_reproduce),
-        ("Expected", report.expected_behaviour),
-        ("Actual", report.actual_behaviour),
+        ("Expected", report.expected_behavior),
+        ("Actual", report.actual_behavior),
     ):
         if text:
             embed.add_field(name=label, value=_clip(text, 1024), inline=False)

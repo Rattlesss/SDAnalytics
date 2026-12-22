@@ -305,13 +305,13 @@ def test_bugs_can_have_repro_fields(db):
         db,
         kind="bug",
         steps_to_reproduce="1. open map",
-        expected_behaviour="loads",
-        actual_behaviour="crashes",
+        expected_behavior="loads",
+        actual_behavior="crashes",
     )
     assert report(db, rid)["steps_to_reproduce"] == "1. open map"
 
 
-@pytest.mark.parametrize("field", ["steps_to_reproduce", "expected_behaviour", "actual_behaviour"])
+@pytest.mark.parametrize("field", ["steps_to_reproduce", "expected_behavior", "actual_behavior"])
 def test_suggestions_cannot_have_repro_fields(db, field):
     with pytest.raises(errors.CheckViolation, match="bug_fields_only_on_bugs"), db.transaction():
         add_report(db, kind="suggestion", **{field: "x"})

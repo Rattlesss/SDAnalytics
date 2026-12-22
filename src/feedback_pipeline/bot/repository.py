@@ -87,8 +87,8 @@ class NewReport:
     platform_id: int | None = None
     version_id: int | None = None
     steps_to_reproduce: str | None = None
-    expected_behaviour: str | None = None
-    actual_behaviour: str | None = None
+    expected_behavior: str | None = None
+    actual_behavior: str | None = None
 
 
 async def create_report(conn: AsyncConnection, discord_uid: int, report: NewReport) -> int:
@@ -98,8 +98,8 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
         await conn.execute(
             """INSERT INTO reports (
                    kind, title, description, bug_type_id, system_id, location_id,
-                   platform_id, version_id, steps_to_reproduce, expected_behaviour,
-                   actual_behaviour, reporter_id)
+                   platform_id, version_id, steps_to_reproduce, expected_behavior,
+                   actual_behavior, reporter_id)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
@@ -112,8 +112,8 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
                 report.platform_id,
                 report.version_id,
                 report.steps_to_reproduce,
-                report.expected_behaviour,
-                report.actual_behaviour,
+                report.expected_behavior,
+                report.actual_behavior,
                 reporter_id,
             ),
         )
@@ -224,8 +224,8 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
     rows = await (
         await conn.execute(
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
-                      r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behaviour,
-                      r.actual_behaviour, r.id, r.created_at, a.discord_channel_id, a.discord_message_id
+                      r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
+                      r.actual_behavior, r.id, r.created_at, a.discord_channel_id, a.discord_message_id
                  FROM reports r
                  LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
                 WHERE NOT EXISTS (SELECT 1 FROM report_cards c
