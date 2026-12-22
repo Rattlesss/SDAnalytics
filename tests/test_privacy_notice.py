@@ -85,3 +85,8 @@ def test_a_blank_line_separates_each_law_line_from_the_text_so_it_renders_on_its
     for body in SECTIONS:
         lines = body.splitlines()
         assert len(lines) < 4 or lines[3] == "", f"'{lines[0]}': the law line runs into the next paragraph"
+
+
+def test_the_contact_is_stated_as_a_working_address_not_a_placeholder():
+    assert "hello@rattles.dev" in PAGE
+    assert "placeholder" not in PAGE.lower()
