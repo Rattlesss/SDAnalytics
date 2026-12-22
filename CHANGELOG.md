@@ -8,6 +8,10 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.4 - 2026-12-21
+### Changed
+- Behind-the-scenes maintenance. Nothing changes for you.
+
 ## 0.6.3 - 2026-12-19
 ### Changed
 - New versions of the bot now reach the server on their own shortly after they're released, so fixes show up
