@@ -8,6 +8,10 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
+## 0.6.5 - 2026-12-21
+### Added
+- Groundwork for the upcoming dashboard. It's built so it can only ever show reports, never who sent them.
+
 ## 0.6.4 - 2026-12-21
 ### Changed
 - Behind-the-scenes maintenance. Nothing changes for you.
