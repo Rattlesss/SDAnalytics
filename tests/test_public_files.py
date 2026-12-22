@@ -108,3 +108,9 @@ def test_docs_for_outsiders_do_not_describe_hiding_things():
     for name in DOCS_FOR_OUTSIDERS:
         found = CONCEALMENT.findall((ROOT / name).read_text(encoding="utf-8"))
         assert not found, f"{name} uses wording about hiding: {found}"
+
+
+def test_the_addendum_says_honestly_who_drafted_it():
+    last = ADDENDUM.strip().splitlines()[-1]
+    assert "drafted by the maintainer with AI assistance" in last
+    assert "not been reviewed by a lawyer" in last
