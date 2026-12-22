@@ -197,12 +197,14 @@ to `.env` *before* tagging the release that needs it. If it's missing, the updat
 says `needs BOT_DB_PASSWORD in .env first`; add it and the next run deploys. After the deploy, check the login:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec db psql -U feedback -c '\du sdbot'
-docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c 'select usename, count(*) from pg_stat_activity where datname = current_database() group by 1'
+docker compose -f docker-compose.prod.yml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\du sdbot"'
+docker compose -f docker-compose.prod.yml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\drg sdbot"'
+docker compose -f docker-compose.prod.yml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select usename, count(*) from pg_stat_activity where datname = current_database() group by 1"'
 ```
 
-The first should show `sdbot` as `Member of {bot_rw}` with no "Superuser". The second should show the
-bot connected as `sdbot`. To change the password later, edit `.env`, then run
+The first should list `sdbot` with no "Superuser" (and `10 connections`). The second should show `sdbot` as a
+member of `bot_rw` (Postgres 16's `\du` no longer lists memberships, so use `\drg`). The third should show the
+bot connected as `sdbot`; a row for your own database user is just your `psql` session. To change the password later, edit `.env`, then run
 `docker compose -f docker-compose.prod.yml run --rm migrate` and `docker compose -f docker-compose.prod.yml up -d`.
 
 ## 8. Start it
@@ -331,5 +333,5 @@ For an old unencrypted backup: `deploy/restore.sh --allow-plain feedback-<timest
 latest backup (you'll need your private backup key). Backups only go back 14 days, so don't wait.
 
 **Shutting the project down for good:** `deploy/purge.sh` won't remove everything;
-run `docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c "DELETE FROM reporters;"`,
+run `docker compose -f docker-compose.prod.yml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM reporters;"'`,
 then delete the bucket's objects (or wait 14 days).
