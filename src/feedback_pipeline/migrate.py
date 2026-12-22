@@ -16,18 +16,26 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
+from psycopg import sql
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
 
 # Any fixed number works; it just stops two runners migrating at the same time.
 ADVISORY_LOCK_ID = 7_301_884
+
+# The database login the bot connects as. The group it joins (`bot_rw`) is made by migration 009;
+# the login itself is made here, because its password comes from .env and must never be in a file
+# that is committed.
+BOT_LOGIN = "sdbot"
+BOT_PASSWORD_RULE = re.compile(r"[A-Za-z0-9]{24,128}")  # plain, so it can sit inside a connection URL
 
 TRACKING_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -119,6 +127,26 @@ def status(database_url: str, directory: Path = MIGRATIONS_DIR) -> list[tuple[st
     return [(m.filename, m.filename not in pending) for m in migrations]
 
 
+def ensure_bot_login(database_url: str, password: str) -> None:
+    """Create (or update) the bot's login with this password, as a member of `bot_rw`. Safe to repeat."""
+    if not BOT_PASSWORD_RULE.fullmatch(password):
+        raise MigrationError(
+            "BOT_DB_PASSWORD must be 24 to 128 letters and digits only (make one with: openssl rand -hex 24)."
+        )
+    login = sql.Identifier(BOT_LOGIN)
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (BOT_LOGIN,)).fetchone()
+        conn.execute(
+            sql.SQL(
+                "{verb} ROLE {login} LOGIN PASSWORD {password} NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                "NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10"
+            ).format(
+                verb=sql.SQL("ALTER" if exists else "CREATE"), login=login, password=sql.Literal(password)
+            )
+        )
+        conn.execute(sql.SQL("GRANT bot_rw TO {login}").format(login=login))
+
+
 def database_url_from_env() -> str:
     load_dotenv(REPO_ROOT / ".env")
     url = os.environ.get("DATABASE_URL")
@@ -141,6 +169,12 @@ def main(argv: list[str] | None = None) -> int:
 
         done = migrate(url)
         print("\n".join(f"applied  {f}" for f in done) if done else "Nothing to apply.")
+        password = os.environ.get("BOT_DB_PASSWORD", "")
+        if password:
+            ensure_bot_login(url, password)
+            print(f"database login '{BOT_LOGIN}' is ready")
+        else:
+            print("BOT_DB_PASSWORD is not set, so the bot's database login was not created (fine locally)")
         return 0
     except MigrationError as e:
         print(f"error: {e}", file=sys.stderr)
