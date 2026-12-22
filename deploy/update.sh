@@ -12,6 +12,8 @@
 #   - If the bot isn't running after the update, the previous version is put back and the bad
 #     release is skipped until a newer one appears (so a broken release can't rebuild in a loop).
 #   - Uncommitted edits on the server stop the update instead of being overwritten.
+#   - If a release needs a new setting in .env (a ${NAME:?...} in its compose file) and it isn't there
+#     yet, nothing is touched and the update waits for you to add it.
 #
 # It also waits for a quiet moment, so nobody loses a half-written report (see drain.sh):
 #   - UPDATE_WINDOW_UTC in .env (e.g. 03:00-05:00) limits updates to those hours. Empty = any time.
@@ -75,6 +77,14 @@ fi
 if [[ "$(cat "$failed_file" 2>/dev/null || true)" == "$newest" ]]; then
     echo "update: skipping ${newest}: it failed before. Waiting for a newer release."
     exit 0
+fi
+
+# A release can insist on a new .env setting (${NAME:?...} in its compose file). Without it the stack
+# wouldn't start, so stop before touching anything; the next run deploys once the setting is there.
+missing="$(missing_settings "$newest" | tr '\n' ' ')"
+if [[ -n "${missing// /}" ]]; then
+    echo "error: ${newest} needs ${missing}in .env first (see DEPLOY.md). Add it, and the next run deploys." >&2
+    exit 1
 fi
 
 if ((!force_now)) && ! in_deploy_window; then
