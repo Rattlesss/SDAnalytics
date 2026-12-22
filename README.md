@@ -66,6 +66,13 @@ Report cards only appear once a channel is chosen (needs **Manage Server**):
 - `/backfill` posts every report that has no card in that channel yet, oldest first, 50 at a time.
   Screenshots aren't copied: the card links to the original post if there was one.
 
+Release notes (also **Manage Server**):
+- `/set-changelog-channel` picks the channel. Each time a new version starts, the bot posts that
+  version's `CHANGELOG.md` entry there once, so the post doubles as proof the update landed.
+  Choosing a channel never posts old entries by itself.
+- `/backfill-changelog` posts every entry the channel hasn't had, oldest first (30 at a time). Add
+  `preview` to list them first. A new channel, or a bot moved to a new server, starts empty.
+
 Run tests (uses throwaway databases, never touches `feedback`):
 ```bash
 .venv/bin/pytest
