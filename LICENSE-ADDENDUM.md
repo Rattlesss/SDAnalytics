@@ -53,4 +53,4 @@ hold one, you hold it on these terms and nothing broader.
 If a court or other authority decides that any part of this Addendum is unenforceable, that part is limited
 or removed as little as needed, and the rest of this Addendum, and the License, stay in force.
 
-*This Addendum was drafted by the maintainer not been reviewed by a lawyer.*
+*This Addendum was drafted by the maintainer and has not been reviewed by a lawyer.*
