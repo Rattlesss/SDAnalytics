@@ -13,6 +13,12 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.6.12
+-# December 22, 2026 · pre-release
+
+## Changed
+- `PRIVACY.md`: adds an effective date, a law reference under each heading (GDPR, UK GDPR, California), a California section with a Do Not Track statement, and where to complain in the EU, UK and California. No behavior change.
+
 >>> # Feedback Bot v0.6.11
 -# December 22, 2026 · pre-release
 
