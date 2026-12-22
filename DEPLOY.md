@@ -178,16 +178,32 @@ cd ~/SDAnalytics
 cp .env.example .env
 chmod 600 .env
 openssl rand -hex 24      # use this as POSTGRES_PASSWORD
+openssl rand -hex 24      # and a different one as BOT_DB_PASSWORD
 micro .env
 ```
 
 Set:
 - `POSTGRES_USER=feedback`, `POSTGRES_PASSWORD=<the random value>`, `POSTGRES_DB=feedback`
+- `BOT_DB_PASSWORD=<the second random value>`: the bot logs in as its own limited database user
+  (`sdbot`), never as `POSTGRES_USER`. The migration step creates that user from this password.
 - `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`
 - `BACKUP_BUCKET=sdanalytics-backups`
 - `BACKUP_AGE_RECIPIENT=age1...` (the **public** key from step 0; starts `age1`, about 60 characters)
 
 `DATABASE_URL` and `POSTGRES_PORT` aren't used on the server.
+
+**Upgrading a server from 0.6.10 or earlier.** Add `BOT_DB_PASSWORD=` (a new `openssl rand -hex 24`)
+to `.env` *before* tagging the release that needs it. If it's missing, the updater changes nothing and
+says `needs BOT_DB_PASSWORD in .env first`; add it and the next run deploys. After the deploy, check the login:
+
+```bash
+docker compose -f docker-compose.prod.yml exec db psql -U feedback -c '\du sdbot'
+docker compose -f docker-compose.prod.yml exec db psql -U feedback -d feedback -c 'select usename, count(*) from pg_stat_activity where datname = current_database() group by 1'
+```
+
+The first should show `sdbot` as `Member of {bot_rw}` with no "Superuser". The second should show the
+bot connected as `sdbot`. To change the password later, edit `.env`, then run
+`docker compose -f docker-compose.prod.yml run --rm migrate` and `docker compose -f docker-compose.prod.yml up -d`.
 
 ## 8. Start it
 

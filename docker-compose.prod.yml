@@ -63,7 +63,9 @@ services:
     build: .
     command: ["python", "-m", "feedback_pipeline.migrate"]
     environment:
+      # Changes the schema, so it uses the database's own user. It also creates the bot's login below.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      BOT_DB_PASSWORD: ${BOT_DB_PASSWORD:?set BOT_DB_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -82,7 +84,8 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Its own limited login (see db/migrations/009_bot_role.sql), never the database's superuser.
+      DATABASE_URL: postgresql://sdbot:${BOT_DB_PASSWORD:?set BOT_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?set DISCORD_BOT_TOKEN in .env}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:?set DISCORD_GUILD_ID in .env}
     depends_on:
