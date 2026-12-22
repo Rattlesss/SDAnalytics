@@ -40,7 +40,7 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
   those releases as "configuration, no behavior change"). `tests/test_changelog.py` enforces the format and
   the forbidden words. Internal changes (version "none") get no entry and no tag.
 - **American English.** Spell everything the American way (behavior, color, organize); `cancelled` is the
-  one exception we keep.
+  one exception we keep. `tests/test_spelling.py` checks it.
 - **A release tag deploys.** The server updates itself to the newest `vX.Y.Z` tag on main within ~10 minutes
   (`deploy/update.sh`), so only tag after the PR is merged and CI is green.
 - **Ask before** pushing, tagging, deploying, changing GitHub settings, or touching the server.
