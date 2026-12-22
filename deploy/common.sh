@@ -30,3 +30,14 @@ PG_DB="$(env_get POSTGRES_DB)"
 env_get_optional() {
     grep -E "^$1=" .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true
 }
+
+# Settings a release's compose file insists on (${NAME:?message}) that .env doesn't have, or has empty.
+# Reads the release's own file (not what is checked out now), skips comments, prints names only.
+missing_settings() {
+    local name
+    { git show "$1:docker-compose.prod.yml" | grep -v '^[[:space:]]*#' | grep -oE '\$\{[A-Z][A-Z0-9_]*:\?' || true; } |
+        tr -cd 'A-Z0-9_\n' | sort -u |
+        while read -r name; do
+            [[ -n "$(env_get_optional "$name")" ]] || echo "$name"
+        done
+}

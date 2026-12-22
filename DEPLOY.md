@@ -277,6 +277,11 @@ and updates only happen inside it. A typo stops updates with a clear message ins
 right now regardless of the window, run `deploy/update.sh --now`. It still lets open drafts finish (up to
 `UPDATE_DRAIN_GRACE_SECONDS`, default 120) before swapping.
 
+**New settings.** A release can need a new line in `.env` (the notes for that release say which). If
+it isn't there yet, the updater changes nothing: it prints `error: vX.Y.Z needs NAME in .env first`
+(see `journalctl -u sdanalytics-update.service -n 20`), and the next run deploys the release once you
+have added it. Nothing is rebuilt, backed up or rolled back in the meantime.
+
 The first release that has this can't protect itself: the bot it replaces doesn't report a draft count yet, so
 the updater treats the count as unknown and goes ahead. Tag that one at a quiet time.
 
