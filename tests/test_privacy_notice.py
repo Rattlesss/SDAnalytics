@@ -72,3 +72,16 @@ def test_the_page_says_how_changes_are_announced_and_dated():
 def test_the_page_still_says_it_is_not_legal_advice_and_does_not_claim_compliance():
     assert "not legal advice" in PAGE
     assert "fully compliant" not in PAGE.lower()
+
+
+def test_the_page_names_the_maintainer_as_the_data_controller_and_ties_collection_to_necessity():
+    body = " ".join(section("Who is responsible").split())
+    assert "acts as the Data Controller" in body
+    assert "determining how and why personal data is processed" in body
+    assert "only collected when necessary" in body
+
+
+def test_a_blank_line_separates_each_law_line_from_the_text_so_it_renders_on_its_own():
+    for body in SECTIONS:
+        lines = body.splitlines()
+        assert len(lines) < 4 or lines[3] == "", f"'{lines[0]}': the law line runs into the next paragraph"

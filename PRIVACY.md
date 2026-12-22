@@ -17,8 +17,10 @@ articles are numbered the same way, so an Art. number here applies to both. "Cal
 ## Who is responsible
 
 *Law: GDPR and UK GDPR Art. 4(7) (who counts as the controller) and Art. 13(1)(a) (name and contact details must be given). Cal. Bus. & Prof. Code §22575(b) (CalOPPA: a policy must be posted and say how to reach the operator).*
+
 The bot is a hobby project run by one volunteer maintainer (Rattles) for the SurrounDead community. The
-maintainer decides what is collected and why, and is the person responsible for your data in this bot.
+maintainer acts as the Data Controller and is responsible for determining how and why personal data is
+processed, ensuring it is only collected when necessary for the purposes below.
 
 The game's developers do not run the bot and have no access to its database or to Discord user IDs. They can
 read the reports people submit (see "Who can see what"). Please do not contact the developers or anyone credited
@@ -29,6 +31,7 @@ to the game about this bot: only the maintainer and moderation staff can help.
 ## What it keeps
 
 *Law: GDPR and UK GDPR Art. 5(1)(a) and (c) (fair, transparent, and only what is needed). Cal. Civ. Code §1798.100(a)(1) (CCPA notice of categories collected) and Cal. Bus. & Prof. Code §22575(b) (CalOPPA: categories of personal information collected).*
+
 When you press **Submit** in `/report`, it saves:
 - **Your Discord user ID.** A number, not your name. It is used so staff can follow up on your report if needed, and
   to deal with misuse of the bot (see "Why").
@@ -45,6 +48,7 @@ Nothing is saved until you press Submit. An unfinished draft lives only in the b
 ## Why, and on what basis
 
 *Law: GDPR and UK GDPR Art. 5(1)(b) (a stated purpose, not reused for others), Art. 6(1)(f) (legitimate interests) and Art. 13(1)(c)-(d) (the purposes and basis must be stated). Cal. Civ. Code §1798.100(a)(1) and (c) (purposes stated; use must be reasonably necessary and proportionate to them).*
+
 We use this data for two purposes:
 1. **To improve the game:** fix bugs, consider suggestions, and ask you a follow-up question if that is needed.
 2. **To protect the bot and the community from misuse:** for example spam, harassment, or deliberately false or
@@ -57,6 +61,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 ## Who can see what
 
 *Law: GDPR and UK GDPR Art. 5(1)(f) and Art. 32 (integrity and confidentiality), Art. 25 (privacy by design), Art. 13(1)(e) (who receives the data). Cal. Civ. Code §1798.100(e) and §1798.81.5 (reasonable security for personal information).*
+
 - **Report contents (without your user ID)** are visible to the SurrounDead development team and moderation staff,
   in the private staff channel and in an internal dashboard (planned, not built yet). They use it only to improve the
   game. Report cards and the dashboard never show your Discord user ID. Nobody else has access.
@@ -70,6 +75,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 ## How long
 
 *Law: GDPR and UK GDPR Art. 5(1)(e) (kept no longer than necessary) and Art. 13(2)(a) (the retention period must be stated). Cal. Civ. Code §1798.100(a)(3) (CCPA notice of how long each category is kept).*
+
 - Your Discord user ID is **deleted 7 days after your report is closed**. The report stays, anonymously.
 - If a report stays open, your ID is still removed **180 days** after your most recent report.
 - These periods also apply to the misuse purpose: the ID can be used to identify someone while it is kept, and is
@@ -82,6 +88,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 ## Your rights
 
 *Law: GDPR and UK GDPR Art. 12(3) (answer within one month), Art. 15 (access), Art. 16 (correction), Art. 17 (erasure), Art. 18 (restriction), Art. 21 (objection), Art. 77 (complain to a regulator). Cal. Civ. Code §1798.105 (delete), §1798.106 (correct), §1798.110 (know), §1798.130(a)(2) (45 days to respond); Cal. Bus. & Prof. Code §22575(b) (how to review and change your information).*
+
 You can ask to **see**, **correct** or **delete** your data, or to **object** to it being kept or used, at any time.
 To do that, email the contact address above from, or mentioning, your Discord username, and say which report you mean
 (the report number from your confirmation message is enough). We may ask you to prove the Discord account is yours,
@@ -102,6 +109,7 @@ you tell us about one, we will fix it in a timely manner. Using the bot is optio
 ## Where it lives
 
 *Law: GDPR and UK GDPR Art. 13(1)(f) (you must be told if data goes to another country) and Chapter V, Arts. 44-49 (rules for transfers abroad).*
+
 The database runs on a single private server rented from Oracle Cloud, reachable only by the maintainer. Backups
 are encrypted and stored in Oracle Object Storage. **Both are in the United States (Ashburn, Virginia).** If you are
 in the EU or UK, that means your data is transferred to the US. Because the bot runs on Discord, your use of Discord
@@ -110,6 +118,7 @@ is also covered by Discord's own privacy policy.
 ## Sharing
 
 *Law: GDPR and UK GDPR Art. 13(1)(e) (who receives the data) and Art. 5(1)(b). Cal. Civ. Code §1798.120 (the right to opt out of sale or sharing) and Cal. Bus. & Prof. Code §22575(b) (disclosure of third-party sharing).*
+
 Your data is not sold, shared with advertisers or used for anything other than the two purposes above. It may be
 disclosed if the law requires it.
 
