@@ -6,6 +6,8 @@ Run (from the repo root, venv active, .env filled in):
 Commands:
     /set-report-channel  -> (Manage Server) choose where report cards are posted.
     /backfill            -> (Manage Server) post any reports missing from that channel.
+    /set-changelog-channel, /backfill-changelog
+                         -> (Manage Server) where release notes are posted, and filling it in.
     /report              -> a private panel for reporting a bug or making a suggestion.
                             Saved to Postgres and posted to the report channel.
 """
@@ -27,6 +29,7 @@ from psycopg_pool import AsyncConnectionPool
 from ..migrate import REPO_ROOT
 from . import announce
 from . import repository as repo
+from .changelog_commands import register_changelog_commands
 from .maintenance import UPDATING, PanelRegistry, is_draining
 from .report_panel import ReportPanel
 from .staff import report_embed
@@ -206,6 +209,8 @@ def register_commands(bot: FeedbackBot) -> None:
         if remaining:
             message += f" {remaining} still to go: run /backfill again."
         await interaction.followup.send(message, ephemeral=True)
+
+    register_changelog_commands(bot)
 
     @bot.tree.error
     async def on_app_command_error(

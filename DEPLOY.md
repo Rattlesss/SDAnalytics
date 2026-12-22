@@ -201,6 +201,11 @@ Expect `migrate` to show **Exited (0)**, `db` **healthy**, `bot` **running**, an
 bot log to end with `commands synced`. In Discord, run `/set-report-channel` to choose
 a private staff channel (and `/backfill` if reports already exist), then try `/report`.
 
+Optionally run `/set-changelog-channel` to choose where release notes go, then `/backfill-changelog`
+to post the earlier ones (`preview` shows what it would post first). From then on, each release
+posts its own entry once the new version is running: if a release you tagged hasn't shown up there
+after about 10 minutes, the update didn't land, so check `docker compose logs bot`.
+
 Check memory once it's settled: `free -h` and `docker stats --no-stream`.
 
 ## 9. Daily purge and nightly backup
