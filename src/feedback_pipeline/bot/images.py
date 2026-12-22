@@ -63,8 +63,8 @@ def _upright_srgb(source: Image.Image) -> Image.Image:
     transparent = picture.mode in ("RGBA", "LA", "PA") or "transparency" in picture.info
     profile = picture.info.get("icc_profile")
     picture = picture.convert("RGBA" if transparent else "RGB")
-    if profile:  # e.g. Mac and iPhone wide-colour screenshots
-        with contextlib.suppress(ImageCms.PyCMSError):  # unusable profile: keep the colours as they are
+    if profile:  # e.g. Mac and iPhone wide-color screenshots
+        with contextlib.suppress(ImageCms.PyCMSError):  # unusable profile: keep the colors as they are
             converted = ImageCms.profileToProfile(
                 picture, io.BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode=picture.mode
             )

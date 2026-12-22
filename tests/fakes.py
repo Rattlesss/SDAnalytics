@@ -106,9 +106,9 @@ def make_ref(locations=25):
     )
 
 
-def png_bytes(size=(8, 8), colour="red") -> bytes:
+def png_bytes(size=(8, 8), color="red") -> bytes:
     buffer = io.BytesIO()
-    Image.new("RGB", size, colour).save(buffer, "PNG")
+    Image.new("RGB", size, color).save(buffer, "PNG")
     return buffer.getvalue()
 
 

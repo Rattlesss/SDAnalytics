@@ -8,88 +8,117 @@ Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
 These numbers are the tool's own, not SurrounDead game versions.
 
-## 0.6.8 - 2026-12-22
-### Changed
-- Bot updates now wait until nobody is in the middle of writing a report, so an update never throws away
-  your draft. If you run `/report` just as an update starts, you're asked to try again in a minute.
+Each entry below is written to be pasted into Discord as it is: the `>>>` quotes the whole post,
+and `-#` makes the small date line. One bullet per line, and sections are Added, Changed, Fixed or Removed.
+`tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
+technically, and leave out anything security-related.
 
-## 0.6.7 - 2026-12-22
-### Changed
-- Behind-the-scenes maintenance. Nothing changes for you.
+>>> # Feedback Bot v0.6.8
+-# December 21, 2026 · pre-release
 
-## 0.6.6 - 2026-12-22
-### Changed
-- Behind-the-scenes maintenance. Nothing changes for you.
+## Changed
+- Updates wait until no `/report` drafts are open. The bot publishes its open-draft count (a number, no user data) and the updater retries on its next run while any are open.
+- While the bot is being swapped in, `/report` replies "try again in a minute" instead of starting a draft that would be lost. Users already mid-draft are unaffected.
+- Optional deploy window: set `UPDATE_WINDOW_UTC=HH:MM-HH:MM` in `.env`. `deploy/update.sh --now` bypasses the window and the long wait.
+- If drafts never clear, the update proceeds after 3 hours (`UPDATE_DEFER_LIMIT_SECONDS`).
 
-## 0.6.5 - 2026-12-21
-### Added
-- Groundwork for the upcoming dashboard. It's built so it can only ever show reports, never who sent them.
+>>> # Feedback Bot v0.6.7
+-# December 21, 2026 · pre-release
 
-## 0.6.4 - 2026-12-21
-### Changed
-- Behind-the-scenes maintenance. Nothing changes for you.
+## Changed
+- Container networking configuration. No behavior change.
 
-## 0.6.3 - 2026-12-19
-### Changed
-- New versions of the bot now reach the server on their own shortly after they're released, so fixes show up
-  faster.
+>>> # Feedback Bot v0.6.6
+-# December 21, 2026 · pre-release
 
-## 0.6.2 - 2026-12-19
-### Added
-- A plain-language privacy page: what is kept, why, for how long, who can see it, and how to ask for your
-  data to be removed.
+## Fixed
+- The auto-updater's pre-deploy backup failed with `oci: command not found` because `sdanalytics-update.service` had no `~/.local/bin` on its `PATH`. It now sets the same `PATH` as the backup service.
 
-### Changed
-- The privacy note in `/report` now also says your ID can be used to deal with misuse of the bot.
+>>> # Feedback Bot v0.6.5
+-# December 21, 2026 · pre-release
 
-## 0.6.1 - 2026-12-19
-### Changed
-- Behind-the-scenes maintenance on the hosting setup. Nothing changes for you.
+## Added
+- `dashboard_reports` view and `dashboard_ro` role (migration `006`) for the planned dashboard. The view carries reference names and no reporter or Discord message IDs; the role is read-only, cannot log in, and can read nothing else.
 
-## 0.6.0 - 2026-12-19
-### Added
-- `/report`, one command for bug reports **and** suggestions. Suggestions are new!
-- A clickable panel that walks you through it: describe the problem, pick details from
-  dropdowns, add a screenshot if you have one, then press Submit. Fill it in in any order,
-  and you can see what's still needed before sending.
-- "Other / not listed" in every dropdown, so you're never stuck without a fitting choice.
-- Your draft is kept while you're working on it, even if you spend a while typing. Run
-  `/report` again to pick up where you left off.
+>>> # Feedback Bot v0.6.4
+-# December 21, 2026 · pre-release
 
-### Changed
-- `/bug` is gone; use `/report` instead.
-- The privacy note now shows before you start, not after you've sent your report.
+## Changed
+- Build and dependency maintenance. No behavior change.
 
-## 0.5.0 - 2026-12-14
-### Added
+>>> # Feedback Bot v0.6.3
+-# December 19, 2026 · pre-release
+
+## Added
+- Pull-based auto-updater (`deploy/update.sh`, systemd timer every 10 minutes). It deploys the highest `vX.Y.Z` tag on `main` after taking a backup, rolls back if the bot is not running afterwards, and skips a failed tag until a newer one appears.
+
+>>> # Feedback Bot v0.6.2
+-# December 19, 2026 · pre-release
+
+## Added
+- `PRIVACY.md`: what is stored, why, retention, who can see it, and how to request removal.
+
+## Changed
+- The `/report` privacy notice now states that the user ID may also be used to handle misuse of the bot.
+
+>>> # Feedback Bot v0.6.1
+-# December 19, 2026 · pre-release
+
+## Changed
+- Production container and backup handling configuration. No behavior change.
+
+>>> # Feedback Bot v0.6.0
+-# December 19, 2026 · pre-release
+
+## Added
+- `/report`: one ephemeral panel (Components V2) for bug reports and suggestions. A checklist of a description modal, dropdowns for details and an optional screenshot; Submit enables once the required parts are filled in.
+- Suggestions (`reports.kind = 'suggestion'`) with their own staff card.
+- "Other / not listed" in every dropdown.
+- The draft lives in memory only and expires after 15 minutes of inactivity (the timer pauses while a modal is open). Running `/report` again resumes it. Nothing is stored before Submit.
+
+## Changed
+- Reports always post to the report channel set with `/set-report-channel`, wherever `/report` was run.
+- The privacy notice is shown before a draft starts, not after it is sent.
+- Python dependency updates (9 packages).
+
+## Removed
+- `/bug`, replaced by `/report`.
+
+>>> # Feedback Bot v0.5.0
+-# December 14, 2026 · pre-release
+
+## Added
 - `/set-report-channel` to choose where report cards are posted.
 - `/backfill` to post reports missing from that channel.
 
-### Changed
-- `DISCORD_STAFF_CHANNEL_ID` is no longer used. Migration `005` records posted cards.
+## Changed
+- `DISCORD_STAFF_CHANNEL_ID` is no longer used. Migration `005` records which cards were posted.
 
-## 0.4.0 - 2026-12-12
-### Changed
-- Screenshots may also be AVIF, HEIC, GIF or BMP. All are re-saved as PNG or JPEG.
+>>> # Feedback Bot v0.4.0
+-# December 12, 2026 · pre-release
 
-### Security
-- Hidden image metadata, such as GPS position, is removed.
+## Changed
+- Screenshots may also be AVIF, HEIC, GIF or BMP. All are re-encoded as PNG or JPEG, which also removes embedded metadata such as GPS position.
 
-## 0.3.0 - 2026-12-10
-### Added
-- Production hosting with a daily purge and nightly backups.
+>>> # Feedback Bot v0.3.0
+-# December 10, 2026 · pre-release
 
-### Changed
-- Backups are kept for 14 days, and the bot's privacy line says so.
+## Added
+- Production hosting on a single Oracle Always Free VM, with a daily purge and nightly backups. Backups are kept for 14 days, and the bot's privacy line says so.
 
-## 0.2.0 - 2026-12-09
-### Added
-- Discord bot with `/bug`, including one optional screenshot.
-- Game systems and map locations; extra fields for reproducing a bug.
+>>> # Feedback Bot v0.2.0
+-# December 9, 2026 · pre-release
 
-### Security
-- Screenshots are checked by their contents, not their file extension.
+## Added
+- Discord bot with `/bug`, including one optional screenshot validated by its contents.
+- Game systems and map locations as separate reference lists; extra fields for reproducing a bug.
+- `bugs` and `suggestions` database views.
 
-## 0.1.0 - 2026-12-07
-### Added
+## Fixed
+- The screenshot was not being recorded on bug reports.
+
+>>> # Feedback Bot v0.1.0
+-# December 7, 2026 · pre-release
+
+## Added
 - Database for bug reports and suggestions, migration runner and tests.

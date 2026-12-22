@@ -10,8 +10,8 @@ import discord
 
 from .repository import NewReport, ReferenceData
 
-BUG_COLOUR = discord.Colour.red()
-SUGGESTION_COLOUR = discord.Colour.gold()
+BUG_COLOR = discord.Color.red()
+SUGGESTION_COLOR = discord.Color.gold()
 
 
 def _clip(text: str | None, limit: int) -> str | None:
@@ -35,7 +35,7 @@ def report_embed(
     embed = discord.Embed(
         title=_clip(f"{report_label(report.kind)} #{report_id}: {report.title}", 256),
         description=_clip(report.description, 4000),
-        colour=BUG_COLOUR if is_bug else SUGGESTION_COLOUR,
+        color=BUG_COLOR if is_bug else SUGGESTION_COLOR,
     )
     if is_bug:
         embed.add_field(name="Type", value=name("bug_types", report.bug_type_id))

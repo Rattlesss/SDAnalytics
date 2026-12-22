@@ -7,7 +7,7 @@ Stack position: <!-- standalone, or "2 of 4" (base branch is the previous PR) --
 ## Checklist
 - [ ] Tests were written first (or extended) and `make check` passes
 - [ ] Size: about 400 changed lines or fewer, and no file over 300 lines
-- [ ] `CHANGELOG.md` updated in the casual devlog style (no security items), or the version is "none"
+- [ ] `CHANGELOG.md` updated in the Discord-ready technical format (no security items), or the version is "none"
 - [ ] The version above matches the changelog; the tag `vX.Y.Z` is created when this merges
 
 ### Privacy
