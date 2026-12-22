@@ -261,6 +261,20 @@ Watch it: `journalctl -u sdanalytics-update -n 50 --no-pager` and `systemctl lis
 Pause it: `sudo systemctl disable --now sdanalytics-update.timer`. Don't edit files on the server:
 uncommitted changes stop the update on purpose.
 
+**It never cuts anyone off mid-report.** Drafts live only in the bot's memory (nothing is saved before
+Submit), so a restart would throw them away. Before swapping, the updater asks the bot how many drafts are open
+(a number, never who) and waits for zero; if some are open it simply tries again at its next run. In the few
+seconds around the swap, people who start `/report` are told to try again in a minute. If drafts never clear,
+it updates anyway after 3 hours (`UPDATE_DEFER_LIMIT_SECONDS`), because a fix must not wait forever.
+
+**Quiet hours (optional).** Add `UPDATE_WINDOW_UTC=03:00-05:00` (UTC, `HH:MM-HH:MM`, may cross midnight) to `.env`
+and updates only happen inside it. A typo stops updates with a clear message instead of guessing. To update
+right now regardless of the window, run `deploy/update.sh --now`. It still lets open drafts finish (up to
+`UPDATE_DRAIN_GRACE_SECONDS`, default 120) before swapping.
+
+The first release that has this can't protect itself: the bot it replaces doesn't report a draft count yet, so
+the updater treats the count as unknown and goes ahead. Tag that one at a quiet time.
+
 Manual update, if you ever want one: `cd ~/SDAnalytics && deploy/update.sh`.
 
 If a release rolled back, the journal says so. Database changes from the failed release stay applied; if the old
