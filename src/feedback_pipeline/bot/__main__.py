@@ -26,6 +26,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from ..migrate import REPO_ROOT
 from . import repository as repo
+from .maintenance import UPDATING, PanelRegistry, is_draining
 from .report_panel import ReportPanel
 from .staff import report_embed
 
@@ -53,7 +54,8 @@ class FeedbackBot(discord.Client):
         self.ref = repo.ReferenceData()
         # Open /report panels and last submit times, by Discord user ID. Memory only,
         # never logged or stored: a draft is gone after 15 idle minutes or a restart.
-        self.report_panels: dict[int, ReportPanel] = {}
+        # (The registry also tells the updater how many drafts are open, so it can wait.)
+        self.report_panels = PanelRegistry()
         self.last_submit: dict[int, float] = {}
 
     async def setup_hook(self) -> None:
@@ -125,6 +127,11 @@ def register_commands(bot: FeedbackBot) -> None:
     @bot.tree.command(name="report", description="Report a bug or suggest an improvement")
     @app_commands.guild_only()
     async def report(interaction: discord.Interaction) -> None:
+        # The updater is about to swap the bot: a new draft would be lost, so ask them to retry.
+        # Someone already writing a report carries on (the updater waits for those).
+        if is_draining() and interaction.user.id not in bot.report_panels:
+            await interaction.response.send_message(UPDATING, ephemeral=True)
+            return
         # One draft per person: running /report again picks up where they left off.
         previous = bot.report_panels.get(interaction.user.id)
         draft = previous.replace() if previous else None
