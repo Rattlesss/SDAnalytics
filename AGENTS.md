@@ -75,11 +75,16 @@ The command to run before every push is:
 docker compose up -d      # tests need Postgres
 make check                # format check, lint, types, security scans, tests + coverage
 make fmt                  # rewrite files into the project style
-make mutate               # mutation testing (slow): run before merging bigger changes
+make mutate               # mutation testing (~30 s): run before merging a logic change (MODULE=changelog for one)
 .venv/bin/pre-commit install   # once: fast checks on every commit
 ```
 The coverage minimum in `pyproject.toml` started at the measured level and only goes up.
 Never lower the coverage minimum or silence a rule to make a change pass; fix the cause.
+
+`make mutate` lists the changes the tests did not notice. Each one needs a test that catches it, never an
+exemption. Seven are known to change nothing, so ignore them: `"UTF-8"` for `"utf-8"`, `"png"`, `"jpeg"` and
+`"WHITE"` for their capitals (Pillow ignores case), a different name for the `.tmp` scratch file in
+`maintenance.py` (twice), and dropping `kind=BUG` in `to_report` (the default is already `"bug"`).
 
 ## Running it
 See README.md (local setup, tests) and DEPLOY.md (production).

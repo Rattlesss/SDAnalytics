@@ -11,6 +11,7 @@ from changelog_world import (  # noqa: F401
     Interaction,
     choose,
     entry_text,
+    logged,
     refusal,
     run,
     sent_versions,
@@ -69,7 +70,7 @@ async def test_a_post_that_discord_refuses_is_not_recorded_and_is_retried_later(
     await choose(bot, aconn, channel, "0.6.8")
     with caplog.at_level(logging.WARNING):
         assert await announce.announce_new(bot) == 0
-    assert "HTTP 403" in caplog.text and str(channel.id) not in caplog.text
+    assert logged(caplog) == ["changelog post failed (HTTP 403)"]
     assert await repo.posted_versions(aconn, channel.id) == set()
     channel.fail_after = None  # permissions fixed
     assert await announce.announce_new(bot) == 1 and sent_versions(channel) == ["0.6.9"]
@@ -102,6 +103,29 @@ async def test_one_refusal_stops_the_run_so_notes_never_go_out_of_order(bot, aco
     assert sent_versions(channel) == ["0.2.0", "0.3.0"]
 
 
+async def test_a_channel_missing_from_the_cache_is_fetched_by_its_id(bot, aconn, releases):
+    releases("0.6.8", "0.6.9")
+    channel, fetched = Channel(), []
+    await repo.set_changelog_channel(aconn, channel.id, "0.6.8")
+    bot.get_channel = lambda channel_id: None
+
+    async def fetch(channel_id):
+        fetched.append(channel_id)
+        return channel
+
+    bot.fetch_channel = fetch
+    assert await announce.announce_new(bot) == 1 and fetched == [channel.id]
+
+
+async def test_versions_already_posted_are_skipped_but_the_rest_still_go_out(bot, aconn, releases):
+    releases("0.1.0", "0.2.0", "0.3.0")
+    channel = Channel()
+    await repo.record_changelog_post(aconn, channel.id, "0.1.0", 5)  # e.g. another run got there first
+    entries = cl.to_backfill(cl.load_entries(), set())
+    assert await announce.post_entries(bot, channel, entries) == 2
+    assert sent_versions(channel) == ["0.2.0", "0.3.0"]
+
+
 async def test_a_deleted_channel_posts_nothing_and_does_not_crash(bot, aconn, releases, caplog):
     releases("0.6.8", "0.6.9")
     await repo.set_changelog_channel(aconn, 70, "0.6.8")
@@ -113,7 +137,7 @@ async def test_a_deleted_channel_posts_nothing_and_does_not_crash(bot, aconn, re
     bot.fetch_channel = gone
     with caplog.at_level(logging.WARNING):
         assert await announce.announce_new(bot) == 0
-    assert "HTTP 404" in caplog.text and "70" not in caplog.text
+    assert logged(caplog) == ["changelog channel unavailable (HTTP 404)"]
 
 
 async def test_an_unreadable_changelog_posts_nothing(bot, aconn, tmp_path, monkeypatch):

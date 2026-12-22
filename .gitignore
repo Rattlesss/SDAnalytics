@@ -33,3 +33,6 @@ htmlcov/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Scratch copy made by `make mutate` (mutation testing)
+mutants/

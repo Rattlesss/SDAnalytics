@@ -110,3 +110,8 @@ async def choose(bot, aconn, channel, after):
 
 def sent_versions(channel):
     return [content.splitlines()[0].removeprefix(cl.PREFIX) for content, _ in channel.sent]
+
+
+def logged(caplog):
+    """The exact messages the bot logged, nothing else."""
+    return [record.getMessage() for record in caplog.records if record.name == "feedback_bot"]
