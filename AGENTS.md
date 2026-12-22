@@ -36,8 +36,8 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
   technically: say what changed and where (commands, env vars, files, migration numbers in backticks),
   in present tense. Each entry is ready to paste into Discord: a `>>> # Feedback Bot vX.Y.Z` line, a
   `-# Month D, YYYY · pre-release` line, then `## Added` / `Changed` / `Fixed` / `Removed` sections with one
-  bullet per line and under 2,000 characters. Leave out ALL security fixes and security detail (describe
-  those releases as "configuration, no behavior change"). `tests/test_changelog.py` enforces the format and
+  bullet per line and under 2,000 characters. Releases that only change hosting or configuration are described briefly
+  ("configuration, no behavior change"). `tests/test_changelog.py` enforces the format and
   the forbidden words. Internal changes (version "none") get no entry and no tag.
 - **American English.** Spell everything the American way (behavior, color, organize); `cancelled` is the
   one exception we keep. `tests/test_spelling.py` checks it.
