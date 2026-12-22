@@ -25,6 +25,7 @@ from dotenv import load_dotenv
 from psycopg_pool import AsyncConnectionPool
 
 from ..migrate import REPO_ROOT
+from . import announce
 from . import repository as repo
 from .maintenance import UPDATING, PanelRegistry, is_draining
 from .report_panel import ReportPanel
@@ -49,6 +50,7 @@ class FeedbackBot(discord.Client):
         self.tree = app_commands.CommandTree(self)
         self.guild = discord.Object(id=guild_id)
         self.posting = asyncio.Lock()  # so /backfill and /report never post one card twice
+        self.changelog_lock = asyncio.Lock()  # likewise for release notes
         # Small pool: free-tier databases allow few connections.
         self.pool = AsyncConnectionPool(database_url, min_size=1, max_size=3, open=False)
         self.ref = repo.ReferenceData()
@@ -62,6 +64,7 @@ class FeedbackBot(discord.Client):
         await self.pool.open()
         await self.reload_reference_data()
         self.refresh_reference_data.start()
+        self.announce_changelog.start()
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
         self.tree.copy_global_to(guild=self.guild)
@@ -82,6 +85,18 @@ class FeedbackBot(discord.Client):
             await self.reload_reference_data()
         except Exception:
             log.exception("reference data refresh failed; keeping previous copy")
+
+    @tasks.loop(minutes=10)
+    async def announce_changelog(self) -> None:
+        """At startup, then every 10 minutes: post the release notes of a version that just started."""
+        try:
+            await announce.announce_new(self)
+        except Exception:
+            log.exception("changelog announcement failed; will try again")
+
+    @announce_changelog.before_loop
+    async def _before_announce_changelog(self) -> None:
+        await self.wait_until_ready()
 
     async def report_channel(self) -> discord.TextChannel | None:
         """The channel chosen with /set-report-channel, or None if there isn't one yet."""

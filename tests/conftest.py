@@ -13,6 +13,7 @@ import psycopg
 import pytest
 from psycopg.conninfo import make_conninfo
 
+from changelog_world import bot, releases  # noqa: F401  # fixtures for the release-note tests
 from deploy_world import world  # noqa: F401  # the fixture for the updater tests
 from feedback_pipeline.migrate import MigrationError, database_url_from_env, migrate
 
