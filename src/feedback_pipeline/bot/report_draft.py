@@ -59,13 +59,14 @@ def start_subtext() -> str:
 
 
 def draft_note() -> str:
-    """Small print on the form: the consent line, and a timeout built from IDLE_TIMEOUT to match the timer."""
+    """Three small lines on the form: the consent line, the draft timeout (from IDLE_TIMEOUT, to match
+    the timer) and the promise that nothing is kept before Submit."""
     minutes = IDLE_TIMEOUT // 60
     return (
         "-# Submitting stores your Discord user ID with the report; "
         f"see the [privacy policy](<{PRIVACY_URL}>).\n"
-        f"-# Your report is cancelled and deleted after {minutes} minutes of inactivity. "
-        "Nothing, no report and no user info, is sent or stored until you press Submit."
+        f"-# Your draft is deleted after {minutes} minutes of inactivity.\n"
+        "-# No data is permanently saved until you submit the form."
     )
 
 

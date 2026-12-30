@@ -39,7 +39,7 @@ from .report_draft import (
     ReportDraft,
     start_subtext,
 )
-from .report_forms import BugDescriptionModal, ScreenshotModal, SuggestionDescriptionModal
+from .report_forms import BugDescriptionModal, BugExtraModal, ScreenshotModal, SuggestionDescriptionModal
 from .report_pages import (
     PAGE_DETAILS,
     PAGE_LOCATION,
@@ -213,6 +213,10 @@ class ReportPanel(discord.ui.LayoutView):
         self.touch(interaction, FORM_TIMEOUT)  # typing sends no events: don't expire meanwhile
         modal = BugDescriptionModal(self) if self.draft.kind == BUG else SuggestionDescriptionModal(self)
         await interaction.response.send_modal(modal)
+
+    async def _open_extra(self, interaction: discord.Interaction) -> None:
+        self.touch(interaction, FORM_TIMEOUT)
+        await interaction.response.send_modal(BugExtraModal(self))
 
     async def _open_screenshot(self, interaction: discord.Interaction) -> None:
         self.touch(interaction, FORM_TIMEOUT)

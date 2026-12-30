@@ -24,7 +24,8 @@ format the bot posts to Discord. Edit that file, not this one.
 - Dropdowns are A to Z with `Other` last, versions newest first, and platforms Windows, Steam Deck, Linux, macOS, Other (Linux and macOS marked `[Unsupported]` in the dropdown only).
 - Names are stored with proper capitals, so the tidy-up code is gone.
 - `FACT_CLIP` on the short staff card is 24, so the longest choice shows whole.
-- The two small-print lines under the checklist sit together.
+- The checklist's small print is three short lines, ending `No data is permanently saved until you submit the form.`
+- The bug form is two shorter pop-ups with no scrolling: `Describe the bug` (title, what happened) and an optional `More detail` (steps, expected, actual; `BugExtraModal`), opened from a new `Extra detail` row.
 
 ### Removed
 - `bot/labels.py` (`display_label`) and the hidden-location list.

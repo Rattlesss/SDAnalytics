@@ -81,47 +81,12 @@ def _text_field(
     return discord.ui.Label(text=label, description=description, component=text_input), text_input
 
 
-class BugDescriptionModal(_PanelModal):
-    def __init__(self, panel: ReportPanel):
-        super().__init__(panel, "Describe the bug")
-        d = panel.draft
-        fields = (
-            (
-                "title",
-                _text_field(
-                    "Title",
-                    "A short summary",
-                    default=d.title,
-                    max_length=TITLE_MAX,
-                    paragraph=False,
-                    required=True,
-                ),
-            ),
-            (
-                "description",
-                _text_field(
-                    "What happened?", None, default=d.description, max_length=DESCRIPTION_MAX, required=True
-                ),
-            ),
-            (
-                "steps",
-                _text_field(
-                    "Steps to reproduce",
-                    "Optional",
-                    default=d.steps,
-                    max_length=STEPS_MAX,
-                    placeholder="1. Go to...\n2. Do...\n3. See...",
-                ),
-            ),
-            (
-                "expected",
-                _text_field("What did you expect?", "Optional", default=d.expected, max_length=EXPECTED_MAX),
-            ),
-            (
-                "actual",
-                _text_field("What happened instead?", "Optional", default=d.actual, max_length=ACTUAL_MAX),
-            ),
-        )
+class _FieldsModal(_PanelModal):
+    """A form of text fields that each fill one part of the draft, under a short note."""
+
+    def __init__(self, panel: ReportPanel, title: str, note: str, fields):
+        super().__init__(panel, title)
+        self.add_item(discord.ui.TextDisplay(note))
         self.inputs: dict[str, discord.ui.TextInput] = {}
         for name, (label, text_input) in fields:
             self.add_item(label)
@@ -131,10 +96,88 @@ class BugDescriptionModal(_PanelModal):
         return "\n\n".join(i.value for i in self.inputs.values() if i.value and i.value.strip())
 
     async def apply(self, interaction: discord.Interaction) -> None:
-        d = self.panel.draft
         for name, text_input in self.inputs.items():
-            setattr(d, name, blank_to_none(text_input.value))
+            setattr(self.panel.draft, name, blank_to_none(text_input.value))
         await self.panel.refresh(interaction)
+
+
+class BugDescriptionModal(_FieldsModal):
+    """The two required parts. The optional ones have their own form, so neither needs scrolling."""
+
+    def __init__(self, panel: ReportPanel):
+        d = panel.draft
+        super().__init__(
+            panel,
+            "Describe the bug",
+            "### The basics\nKeep it short and clear. You can add steps and more detail afterward.",
+            (
+                (
+                    "title",
+                    _text_field(
+                        "Title",
+                        "A short summary",
+                        default=d.title,
+                        max_length=TITLE_MAX,
+                        paragraph=False,
+                        required=True,
+                    ),
+                ),
+                (
+                    "description",
+                    _text_field(
+                        "What happened?",
+                        "Say what went wrong",
+                        default=d.description,
+                        max_length=DESCRIPTION_MAX,
+                        required=True,
+                    ),
+                ),
+            ),
+        )
+
+
+class BugExtraModal(_FieldsModal):
+    """Everything that helps us reproduce it, none of it required."""
+
+    def __init__(self, panel: ReportPanel):
+        d = panel.draft
+        super().__init__(
+            panel,
+            "More detail (optional)",
+            "### Optional detail\nThe more exact you are, the faster it gets fixed. Skip anything you like.",
+            (
+                (
+                    "steps",
+                    _text_field(
+                        "Steps to reproduce",
+                        None,
+                        default=d.steps,
+                        max_length=STEPS_MAX,
+                        placeholder="1. Go to...\n2. Do...\n3. See...",
+                    ),
+                ),
+                (
+                    "expected",
+                    _text_field(
+                        "What did you expect?",
+                        None,
+                        default=d.expected,
+                        max_length=EXPECTED_MAX,
+                        placeholder="What should have happened",
+                    ),
+                ),
+                (
+                    "actual",
+                    _text_field(
+                        "What happened instead?",
+                        None,
+                        default=d.actual,
+                        max_length=ACTUAL_MAX,
+                        placeholder="What actually happened",
+                    ),
+                ),
+            ),
+        )
 
 
 class SuggestionDescriptionModal(_PanelModal):

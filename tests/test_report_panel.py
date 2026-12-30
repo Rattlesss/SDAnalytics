@@ -43,7 +43,10 @@ async def test_the_first_screen_links_the_policy_and_the_checklist_states_the_ti
     panel.draft = rd.ReportDraft(kind="bug")
     panel.render()
     text = str(panel.to_components())
-    assert "15 minutes of inactivity" in text and "until you press Submit" in text
+    assert (
+        "15 minutes of inactivity" in text
+        and "No data is permanently saved until you submit the form" in text
+    )
     assert "stores your Discord user ID with the report" in text and rd.PRIVACY_URL in text
 
 

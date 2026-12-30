@@ -267,3 +267,22 @@ async def test_unsupported_platforms_are_marked_in_the_dropdown_only():
     labels = [o.label for o in selects(panel)[2].options]
     assert labels == ["Windows", "Linux [Unsupported]", "Other"]
     panel.timer.cancel()
+
+
+async def test_a_bug_has_an_optional_extra_detail_row_that_opens_its_own_form():
+    panel = _panel()
+    assert "⚪ **Extra detail** (optional)" in _text(panel) and "Add" in buttons(panel)
+    click = await _press(panel, "Add detail")
+    assert click.modals and type(click.modals[0]).__name__ == "BugExtraModal"
+    panel.timer.cancel()
+
+
+def test_the_extra_detail_row_lists_what_was_written_and_a_suggestion_has_no_such_row():
+    panel = _panel()
+    panel.draft.steps, panel.draft.actual = "1. go", "it broke"
+    panel.render()
+    assert "✅ **Extra detail**\nSteps to reproduce · What happened instead" in _text(panel)
+    assert "Edit detail" in buttons(panel)
+    suggestion = _panel("suggestion")
+    assert "Extra detail" not in _text(suggestion)
+    panel.timer.cancel(), suggestion.timer.cancel()

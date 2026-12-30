@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .report_panel import ReportPanel
 
 PAGE_REPORT, PAGE_DETAILS, PAGE_LOCATION = "report", "details", "location"
+EXTRA_HINT = "Steps to reproduce, what you expected, and what happened instead."
 
 
 def _answer_name(panel: ReportPanel, ref_kind: str, option_id: int | None) -> str:
@@ -208,6 +209,30 @@ def render_checklist_page(panel: ReportPanel) -> None:
         )
     )
     container.add_item(discord.ui.Separator())
+
+    # 1b. Steps and the rest: their own optional form (a bug only)
+    if is_bug:
+        written = [
+            label
+            for label, text in (
+                ("Steps to reproduce", d.steps),
+                ("What you expected", d.expected),
+                ("What happened instead", d.actual),
+            )
+            if text
+        ]
+        container.add_item(
+            discord.ui.Section(
+                discord.ui.TextDisplay(
+                    f"{done if written else todo} **Extra detail**{'' if written else ' (optional)'}\n"
+                    f"{' · '.join(written) or EXTRA_HINT}"
+                ),
+                accessory=panel._button(
+                    "Edit detail" if written else "Add detail", panel._open_extra, emoji="🔎"
+                ),
+            )
+        )
+        container.add_item(discord.ui.Separator())
 
     # 2. Details, on their own page
     summary = details_summary(panel)

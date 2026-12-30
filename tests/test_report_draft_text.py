@@ -31,8 +31,8 @@ def test_the_checklist_note_follows_the_idle_timeout(monkeypatch):
     assert rd.draft_note() == (
         "-# Submitting stores your Discord user ID with the report; "
         f"see the [privacy policy](<{rd.PRIVACY_URL}>).\n"
-        "-# Your report is cancelled and deleted after 15 minutes of inactivity. "
-        "Nothing, no report and no user info, is sent or stored until you press Submit."
+        "-# Your draft is deleted after 15 minutes of inactivity.\n"
+        "-# No data is permanently saved until you submit the form."
     )
     monkeypatch.setattr(rd, "IDLE_TIMEOUT", 600)
     assert "after 10 minutes of inactivity" in rd.draft_note()

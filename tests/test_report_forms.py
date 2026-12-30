@@ -34,19 +34,45 @@ async def test_form_submitted_after_expiry_gives_the_text_back():
 async def test_bug_form_fills_the_draft_and_blank_optionals_become_none():
     panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
     modal = rf.BugDescriptionModal(panel)
-    for name, value in {
-        "title": " Car ",
-        "description": "It explodes",
-        "steps": "  ",
-        "expected": "",
-        "actual": "x",
-    }.items():
-        modal.inputs[name]._value = value
+    modal.inputs["title"]._value, modal.inputs["description"]._value = " Car ", "It explodes"
     interaction = FakeInteraction()
     await modal.on_submit(interaction)
     d = panel.draft
-    assert (d.title, d.description, d.steps, d.expected, d.actual) == ("Car", "It explodes", None, None, "x")
+    assert (d.title, d.description) == ("Car", "It explodes")
     assert "Car" in str(interaction.edits[-1]["view"].to_components())  # shown back on the panel
+    panel.timer.cancel()
+
+
+async def test_the_extra_detail_form_fills_the_optional_parts_and_blanks_become_none():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    modal = rf.BugExtraModal(panel)
+    for name, value in {"steps": "  ", "expected": "", "actual": " x "}.items():
+        modal.inputs[name]._value = value
+    interaction = FakeInteraction()
+    await modal.on_submit(interaction)
+    assert (panel.draft.steps, panel.draft.expected, panel.draft.actual) == (None, None, "x")
+    assert interaction.edits  # the panel was redrawn
+    panel.timer.cancel()
+
+
+async def test_extra_detail_text_is_given_back_if_the_draft_expired():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    modal = rf.BugExtraModal(panel)
+    modal.inputs["steps"]._value = "1. drive"
+    assert modal.typed_text() == "1. drive"
+    await panel.expire()
+    interaction = FakeInteraction()
+    await modal.on_submit(interaction)
+    assert "1. drive" in interaction.messages[0][0][0]
+
+
+def test_both_bug_forms_open_with_a_short_note_and_stay_within_discords_five_items():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    for modal in (rf.BugDescriptionModal(panel), rf.BugExtraModal(panel)):
+        assert isinstance(modal.children[0], rp.discord.ui.TextDisplay)
+        assert len(modal.children) <= 5
+        assert not [c for c in modal.children if getattr(c, "description", None) == "Optional"]
+    assert rf.BugExtraModal(panel).title == "More detail (optional)"
     panel.timer.cancel()
 
 
@@ -147,13 +173,15 @@ def test_the_form_limits_are_modest_and_within_what_the_database_accepts():
 def test_the_bug_form_enforces_the_limits():
     panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
     modal = rf.BugDescriptionModal(panel)
-    assert {name: i.max_length for name, i in modal.inputs.items()} == {
+    extra = rf.BugExtraModal(panel)
+    assert {name: i.max_length for name, i in {**modal.inputs, **extra.inputs}.items()} == {
         "title": rd.TITLE_MAX,
         "description": rd.DESCRIPTION_MAX,
         "steps": rd.STEPS_MAX,
         "expected": rd.EXPECTED_MAX,
         "actual": rd.ACTUAL_MAX,
     }
+    assert not [i for i in extra.inputs.values() if i.required]
 
 
 def test_the_suggestion_form_enforces_the_limits():
