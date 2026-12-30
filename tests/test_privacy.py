@@ -95,7 +95,7 @@ def test_privacy_page_states_the_same_numbers_and_contact():
     page = (ROOT / "PRIVACY.md").read_text()
     for number in ("7 days", "180 days", "14 days"):
         assert number in page
-    assert "hello@rattles.dev" in page
+    assert "privacy@rattles.dev" in page
 
 
 def test_privacy_page_points_to_the_self_service_commands():

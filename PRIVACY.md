@@ -4,7 +4,7 @@ This explains, in plain language, what the SurrounDead feedback bot keeps about 
 It is written for players. If anything here is unclear, ask a moderator in our Discord server
 (discord.gg/Surroundead).
 
-**Effective:** December 22, 2026
+**Effective:** December 29, 2026
 
 > **Status:** pre-production draft.
 > This is not legal advice, and it does not claim that every legal requirement is already met.
@@ -26,7 +26,7 @@ The game's developers do not run the bot and have no access to its database or t
 read the reports people submit (see "Who can see what"). Please do not contact the developers or anyone credited
 to the game about this bot: only the maintainer and moderation staff can help.
 
-**Contact:** hello@rattles.dev
+**Contact:** privacy@rattles.dev
 
 ## What it keeps
 

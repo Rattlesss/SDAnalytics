@@ -16,6 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.5
+-# December 29, 2026 · pre-release
+
+## Changed
+- `PRIVACY.md`: the contact address is now `privacy@rattles.dev`, and the effective date moves to December 29, 2026. No behavior change.
+
 >>> # Feedback Bot v0.7.4
 -# December 29, 2026 · pre-release
 
