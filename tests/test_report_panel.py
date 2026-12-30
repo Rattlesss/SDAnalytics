@@ -43,7 +43,7 @@ async def test_the_first_screen_links_the_policy_and_the_checklist_states_the_ti
     panel.render()
     text = str(panel.to_components())
     assert "15 minutes of inactivity" in text and "until you press Submit" in text
-    assert rd.PRIVACY_URL not in text
+    assert "stores your Discord user ID with the report" in text and rd.PRIVACY_URL in text
 
 
 async def test_submit_is_disabled_until_ready():
