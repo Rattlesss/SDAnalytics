@@ -9,7 +9,9 @@ import discord
 from fakes import card_images, card_text
 from feedback_pipeline.bot import report_draft as rd
 from feedback_pipeline.bot import repository as repo
-from feedback_pipeline.bot.staff import PREVIEW_CLIP, TEXT_LIMIT, report_card
+from feedback_pipeline.bot.staff import FACT_CLIP, PREVIEW_CLIP, TEXT_LIMIT, report_card
+
+GAP = "\u2003·\u2003"  # an em space either side of the dot: the facts are spread out, not smushed
 
 REF = repo.ReferenceData(
     bug_types=[repo.Option(1, "progression")],
@@ -194,7 +196,14 @@ def test_the_short_card_shows_the_four_facts_and_a_preview_not_the_whole_report(
     text = card_text(report_card(5, _bug(), REF, expanded=False))
     assert text.startswith("-# 🐞 Bug #5\n## Bitten by a zombie")
     assert (
-        "**Type** Progression · **System** Enemies & AI · **Platform** Steam Deck · **Version** 0.8.0b"
+        GAP.join(
+            [
+                "**Type** Progression",
+                "**System** Enemies & AI",
+                "**Platform** Steam Deck",
+                "**Version** 0.8.0b",
+            ]
+        )
         in text
     )
     assert "I got bit" in text
@@ -210,7 +219,7 @@ def test_a_suggestion_short_card_shows_only_its_system():
 
 def test_a_missing_fact_shows_a_dash_on_the_short_card_too():
     bare = repo.NewReport(title="t", description="d", bug_type_id=1)
-    assert "**System** — · **Platform** — · **Version** —" in card_text(
+    assert GAP.join(["**System** —", "**Platform** —", "**Version** —"]) in card_text(
         report_card(5, bare, REF, expanded=False)
     )
 
@@ -248,3 +257,33 @@ def test_the_short_card_is_the_same_color_and_always_far_below_the_limit():
     view = report_card(5, _longest("*"), REF, "x.png", expanded=False)
     assert next(iter(view.children)).accent_color == discord.Color.red()
     assert view.content_length() < 1000
+
+
+def test_the_facts_are_spread_out_and_stay_on_one_line_even_with_long_names():
+    long_names = repo.ReferenceData(
+        bug_types=[repo.Option(1, "performance")],
+        systems=[repo.Option(2, "inventory & containers")],
+        platforms=[repo.Option(4, "steamdeck")],
+        versions=[repo.Option(5, "0.8.0b")],
+    )
+    facts = card_text(report_card(5, _bug(), long_names, expanded=False)).splitlines()[2]
+    assert "\n" not in facts and GAP in facts
+    assert "**System** Inventory & C…" in facts  # cut to FACT_CLIP characters, with a dash of ellipsis
+    assert "**Platform** Steam Deck" in facts  # short enough to stay whole
+    assert all(len(part.split("** ", 1)[1]) <= FACT_CLIP for part in facts.split(GAP))
+
+
+def test_the_full_report_keeps_the_whole_name_of_a_long_option():
+    long_names = repo.ReferenceData(systems=[repo.Option(2, "inventory & containers")])
+    assert "**System** · Inventory & Containers" in card_text(report_card(5, _bug(), long_names))
+
+
+def test_a_value_exactly_at_the_limit_is_not_cut_and_a_cut_never_leaves_a_space_before_the_dots():
+    names = repo.ReferenceData(
+        systems=[repo.Option(2, "abcdefghijklmn"), repo.Option(3, "inventory ab cdef")],
+    )
+    assert len("Abcdefghijklmn") == FACT_CLIP
+    whole = card_text(report_card(5, _bug(system_id=2), names, expanded=False))
+    assert "**System** Abcdefghijklmn" + GAP in whole
+    cut = card_text(report_card(5, _bug(system_id=3), names, expanded=False))
+    assert "**System** Inventory Ab…" + GAP in cut
