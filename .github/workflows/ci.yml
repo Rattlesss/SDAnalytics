@@ -48,5 +48,5 @@ jobs:
           echo "${sha256}  gitleaks.tgz" | sha256sum -c -
           tar -xzf gitleaks.tgz gitleaks
           sudo mv gitleaks /usr/local/bin/
-      - run: pip install -r requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
       - run: make check
