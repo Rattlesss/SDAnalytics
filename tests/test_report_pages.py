@@ -286,3 +286,19 @@ def test_the_extra_detail_row_lists_what_was_written_and_a_suggestion_has_no_suc
     suggestion = _panel("suggestion")
     assert "Extra detail" not in _text(suggestion)
     panel.timer.cancel(), suggestion.timer.cancel()
+
+
+def test_the_checklist_says_what_is_required_and_encourages_the_optional_parts_for_bugs_only():
+    panel = _panel()
+    text = _text(panel)
+    assert "-# Required before you can submit: a description, what went wrong" in text
+    assert "Still needed" not in text
+    assert "The grey optional sections aren't required, but more detail is highly encouraged." in text
+    assert "It helps us reproduce the bug!" in text
+    assert "reproduce" not in _text(_panel("suggestion")).replace("Steps to reproduce", "")
+    done = _panel(bug_type_id=1, system_id=1, platform_id=1, version_id=1, used_mods=1)
+    done.draft.title, done.draft.description = "t", "d"
+    done.render()
+    assert "Required before" not in _text(done) and "highly encouraged" in _text(done)
+    for p in (panel, done):
+        p.timer.cancel()

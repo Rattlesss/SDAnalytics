@@ -27,6 +27,10 @@ if TYPE_CHECKING:
     from .report_panel import ReportPanel
 
 PAGE_REPORT, PAGE_DETAILS, PAGE_LOCATION = "report", "details", "location"
+OPTIONAL_HINT = (
+    "-# The grey optional sections aren't required, but more detail is highly encouraged. "
+    "It helps us reproduce the bug!"
+)
 EXTRA_HINT = "Steps to reproduce, what you expected, and what happened instead."
 
 
@@ -296,8 +300,13 @@ def render_checklist_page(panel: ReportPanel) -> None:
     if panel.notice:
         container.add_item(discord.ui.TextDisplay(f"⚠️ {panel.notice}"))
     container.add_item(discord.ui.Separator())
+    hints = []
     if not d.ready:
-        container.add_item(discord.ui.TextDisplay(f"-# Still needed: {', '.join(d.missing())}."))
+        hints.append(f"-# Required before you can submit: {', '.join(d.missing())}.")
+    if is_bug:
+        hints.append(OPTIONAL_HINT)
+    if hints:
+        container.add_item(discord.ui.TextDisplay("\n".join(hints)))
     container.add_item(discord.ui.TextDisplay(draft_note()))
     panel.add_item(container)
 
