@@ -16,78 +16,28 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
->>> # Feedback Bot v0.7.16
--# December 30, 2026 · pre-release
-
-## Added
-- Migration `011_report_form_choices.sql`: an `active` flag on `bug_types`, `systems`, `locations`, `platforms`, and `versions` (the form offers active rows only; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). `dashboard_reports` gains `location_group`, still with no reporter columns.
-- 18 new places in the game's own names, and version `0.8.0c`. `0.8` is retired.
-- Migration `012_platform_order_and_mods.sql`: `reports.used_mods` (yes or no, bugs only) and `platforms.position`. The form asks `Have you ever used mods?` (required for bugs), the full staff card shows `Mods`, and `dashboard_reports` gains `used_mods`.
-- The report panel is three pages in one message: a short checklist with a one-line summary, `Details` and `Location`, each with a back button (`bot/report_pages.py`). The `Location` page has one dropdown per group, says to pick one place, shows `You picked: <place>`, and has `Clear`.
-
-## Changed
-- `What went wrong?` and `Where in the game?` replace the two overlapping questions; `bug_type_id` and `system_id` keep their names.
-- Dropdowns are A to Z with `Other` last, versions newest first, and platforms Windows, Steam Deck, Linux, macOS, Other (Linux and macOS marked `[Unsupported]` in the dropdown only).
-- Names are stored with proper capitals, so the tidy-up code is gone.
-- `FACT_CLIP` on the short staff card is 24, so the longest choice shows whole.
-- The checklist's small print is three short lines, ending `No data is permanently saved until you submit the form.`
-- The bug form is two shorter pop-ups with no scrolling: `Describe the bug` (title, what happened) and an optional `More detail` (steps, expected, actual; `BugExtraModal`), opened from a new `Extra detail` row.
-
-## Removed
-- `bot/labels.py` (`display_label`) and the hidden-location list.
-
->>> # Feedback Bot v0.7.15
--# December 30, 2026 · pre-release
-
-## Added
-- `/post-report-panel channel:` (Ban Members) posts one message of three cards in a channel: an About card (what SDAnalytics is, why, how it works, what is stored; `ABOUT`), a Links card (privacy policy, licensing rules, `/my-data`, and `/forget-me`; `LINKS`) and a card with two buttons, `Report a bug` and `Suggest something` (`MAKE`). Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
-- The command checks that the bot can view and send in that channel, and says so if everyone can still send messages there. It does not change any channel permissions; lock the channel by turning off Send Messages for @everyone.
-
-- `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
-
-- A person can send at most 5 reports in 24 hours (`DAILY_LIMIT`, `DAILY_WINDOW_HOURS` in `bot/report_draft.py`), on top of the one-a-minute wait. Pressing Submit over the limit shows when they can send again and keeps the draft. It counts saved reports through `repository.daily_limit_until`, so there is no new stored data and no migration. People with Ban Members are exempt (`is_staff` in `bot/access.py`).
-
-## Changed
-- Only `/my-data` and `/forget-me` are open to everyone; players report with the buttons, and `/report` is for staff. Every other command needs the Ban Members permission (moderators and above), checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
-- `/report` and the buttons share one function, `open_report_panel`: the same one-draft-per-person rule, the 10-draft cap and the update wait apply to both.
-
->>> # Feedback Bot v0.7.14
--# December 30, 2026 · pre-release
-
-## Added
-- A staff card starts as a short view: title, `Type`, `System`, `Platform`, and `Version` (just `System` for a suggestion), a one-line preview of the description (`PREVIEW_CLIP`, 200 characters) and the screenshot as a thumbnail.
-- A `Full report` button opens the whole report in place, and `Collapse` goes back. The button id holds the mode and the report (`card:open:12`), so it works after a restart. `CardToggle` in `bot/card_toggle.py` reads that one report back, never the reporter, and redraws the card. It is registered in `setup_hook`.
-- `repository.card_on_message` returns a report only when the clicked message is that report's card.
-
-## Changed
-- New cards and `/backfill` cards are posted in the short view.
-- The four facts on the short card are spread out with em spaces (`FACT_GAP`), and each value is cut to `FACT_CLIP` (14) characters with `…` so they stay on one line. The full report shows whole names.
-
-## Fixed
-- The `macos` platform shows as `macOS` in dropdowns and on cards (display only).
-
->>> # Feedback Bot v0.7.13
--# December 30, 2026 · pre-release
-
-## Changed
-- Staff cards are a sectioned report instead of an embed. `report_card` in `bot/staff.py` builds a layout with a title block (`🐞 Bug #5` or `💡 Suggestion #2`), then `Details`, `Description` (`Idea` for a suggestion), `Steps to reproduce`, `Expected`, `Actual`, and `Screenshot`, each set apart by a separator, with a red or gold side stripe for bug or suggestion.
-- Option names on a card are tidied like the dropdowns (`display_label`, display only). A part the player left empty shows `—`; nothing is stored in its place.
-- A card holds 4,000 characters of text in all. The form limits are trimmed to fit: description 1,500, steps to reproduce 700, expected and actual 400 each (title stays 100). The database limits are unchanged.
-- Cards are sent with mentions turned off. A card posted by `/backfill` shows when it was reported and links the original screenshot post.
-- Cards no longer use embeds, so `report_embed` is removed.
-
->>> # Feedback Bot v0.7.12
--# December 30, 2026 · pre-release
-
-## Changed
-- The `/report` forms accept less text: title 100, description 2,000, steps to reproduce 1,000, expected and actual 500 each (constants in `bot/report_draft.py`). The database limits are unchanged, so saved reports are not affected.
-- The describe button reads `Write it up` instead of `Write`, and a part still to do is marked with `⚪` instead of `⬜`.
-
 >>> # Feedback Bot v0.7.11
 -# December 30, 2026 · pre-release
 
+## Added
+- `/post-report-panel channel:` posts About, Links, and `Report a bug` / `Suggest something` cards in a locked channel (`bot/report_entry.py`). Players report with the buttons; the bot does not change channel permissions.
+- Staff cards are a sectioned report with a short view and a `Full report` / `Collapse` button (`bot/staff.py`, `bot/card_toggle.py`, ids like `card:open:12`).
+- At most 5 reports per person in 24 hours (`DAILY_LIMIT`); people with Ban Members are exempt.
+- The report panel is three pages: checklist, `Details`, `Location` (`bot/report_pages.py`). The bug form is two pop-ups, and `Extra detail` is optional.
+- Migration `011_report_form_choices.sql`: an `active` flag on the five choice tables, `locations.category`, 43 places in three groups, version `0.8.0c`, proper-case names, and the new `What went wrong?` / `Where in the game?` lists.
+- Migration `012_platform_order_and_mods.sql`: `platforms.position` and `reports.used_mods`. `dashboard_reports` gains `location_group` and `used_mods`, still with no reporter columns.
+
+## Changed
+- Only `/my-data` and `/forget-me` are open to everyone. Every other command, including `/report`, needs Ban Members (`StaffTree` in `bot/access.py`).
+- Dropdowns are A to Z with `Other` last, versions newest first, and platforms Windows, Steam Deck, Linux, macOS, Other.
+- Form limits are shorter (title 100, description 1,500, steps 700, expected and actual 400). Database limits are unchanged.
+- Cards are sent with mentions turned off.
+
 ## Fixed
-- The staff card for a report with every field at its maximum length no longer exceeds Discord's 6,000-character embed limit, so it posts instead of failing. `report_embed` in `bot/staff.py` builds the fields first and gives the description the room that is left (at least 200 characters, at most 4,000), with a trailing `…` when it is shortened. Title, the other fields and the stored text are unchanged.
+- A report with every field at its maximum length posts instead of failing.
+
+## Removed
+- `bot/labels.py` and embed cards (`report_embed`).
 
 >>> # Feedback Bot v0.7.10
 -# December 30, 2026 · pre-release

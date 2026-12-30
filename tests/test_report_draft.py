@@ -103,3 +103,18 @@ def test_a_draft_holds_one_location_at_most():
     draft.answers["location_id"] = 11  # picking again replaces, never adds
     assert [k for k in draft.answers if "location" in k] == ["location_id"]
     assert draft.to_report().location_id == 11
+
+
+def test_only_unsupported_choices_are_marked_and_the_mark_is_exact():
+    from feedback_pipeline.bot import repository as repo
+
+    choices = rd.dropdown_choices([repo.Option(1, "Windows"), repo.Option(2, "Linux", None, False)])
+    assert choices[:2] == [("Windows", "1"), ("Linux [Unsupported]", "2")]
+
+
+def test_a_yes_no_question_gets_no_other_choice():
+    from feedback_pipeline.bot import repository as repo
+
+    options = [repo.Option(1, "Yes"), repo.Option(0, "No")]
+    assert rd.dropdown_choices(options, unlisted=False) == [("Yes", "1"), ("No", "0")]
+    assert rd.dropdown_choices(options)[-1] == (rd.UNLISTED_LABEL, rd.UNLISTED)
