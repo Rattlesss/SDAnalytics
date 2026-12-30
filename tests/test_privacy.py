@@ -107,7 +107,7 @@ def test_privacy_page_points_to_the_self_service_commands():
 
 def test_deploy_guide_keeps_backups_for_the_promised_days():
     guide = (ROOT / "DEPLOY.md").read_text()
-    assert "Number of days: **14**" in guide
+    assert "expire after 14 days" in guide
 
 
 # --- secrets stay out of git ----------------------------------------------------------

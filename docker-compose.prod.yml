@@ -1,4 +1,4 @@
-# Production stack for one small VM (e.g. Oracle VM.Standard.E2.1.Micro, 1 GB RAM).
+# Production stack for one small VM (sized for about 1 GB RAM).
 #
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
