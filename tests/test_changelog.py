@@ -1,4 +1,4 @@
-"""CHANGELOG.md is read by staff and pasted into Discord as it is, so every entry must be ready to paste.
+"""CHANGELOG-DISCORD.md is read by staff and pasted into Discord, so every entry must be ready to paste.
 
 An entry looks like this (the `>>>` quotes everything after it in Discord):
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
+CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG-DISCORD.md"
 DISCORD_MESSAGE_LIMIT = 2000
 SECTIONS = ("Added", "Changed", "Fixed", "Removed")
 FORBIDDEN = ("secur", "vulnerab", "cve", "exploit", "encrypt", "firewall", "audit", "harden", "advisory")

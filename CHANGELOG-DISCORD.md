@@ -1,0 +1,188 @@
+# Changelog
+
+Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
+
+- **1.0.0** is the full release.
+- Before that, **MINOR** goes up for a new feature or other major change.
+- **PATCH** goes up for fixes only.
+
+These numbers are the tool's own, not SurrounDead game versions.
+
+This is the Discord copy of the changelog, and the file the bot reads. Each entry is written to be pasted
+into Discord as it is: the `>>>` quotes the whole post, and `-#` makes the small date line. One bullet per
+line, and sections are Added, Changed, Fixed or Removed. `tests/test_changelog.py` checks the format. This
+log is for the maintainer and staff, so write it technically, and leave out anything security-related.
+
+`CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
+so edit this one and regenerate.
+
+>>> # Feedback Bot v0.8.0
+-# December 29, 2026 · pre-release
+
+## Changed
+- The changelog is split in two. `CHANGELOG-DISCORD.md` keeps the Discord-ready entries and is the file the bot reads and the image ships (`CHANGELOG_PATH` in `bot/changelog.py`, `COPY` in the `Dockerfile`). Posted entries and `changelog_posts` rows are keyed by version, so nothing is reposted and no migration is needed.
+- `CHANGELOG.md` is now plain Keep a Changelog markdown for GitHub (`## [0.8.0] - 2026-12-29`, `### Changed`). `make changelog` generates it from the Discord file (`changelog_md.py`), and `tests/test_changelog_markdown.py` fails if the two differ.
+
+>>> # Feedback Bot v0.7.2
+-# December 29, 2026 · pre-release
+
+## Changed
+- Display only: dropdown labels in `/report` are capitalized by the new `bot/labels.py` (`ui` is `UI`, `ui & menus` is `UI & Menus`, `enemies & ai` is `Enemies & AI`, `Steamdeck` is `Steam Deck`, `MacOS` is `macOS`). The `unspported` typo shows as `Unsupported`. Option ids, stored names and staff cards are unchanged.
+- Display only: the location dropdown hides `Longdown Valley` (the whole map). The 24 places plus `Other / not listed` now fit in one dropdown. If the list ever passes 25 it splits again, and only the latest pick stays selected.
+- Tests pin the one-location rule: a draft holds a single `location_id`.
+
+>>> # Feedback Bot v0.7.1
+-# December 29, 2026 · pre-release
+
+## Changed
+- The `/report` start screen (`report_panel.py`) swaps the long privacy paragraph for two lines of small text: a masked link to `PRIVACY.md`, and a note that using the bot means agreeing to the privacy policy and licensing rules (link to `LICENSE-ADDENDUM.md`). The link targets are the constants `PRIVACY_URL` and `LICENSE_URL` in `report_draft.py`.
+- The report form's privacy paragraph becomes a note that the draft is cancelled and deleted after `IDLE_TIMEOUT` (15 minutes) of inactivity, and that nothing is sent or stored until Submit. `privacy_notice()` is replaced by `start_subtext()` and `draft_note()`. Retention periods are unchanged.
+
+>>> # Feedback Bot v0.7.0
+-# December 29, 2026 · pre-release
+
+## Added
+- `/forget-me` deletes your own Discord user ID from the `reporters` table after a confirmation step (`Delete my data` / `Keep it`, answered only by the person who asked, dropped after 2 minutes). Your reports stay, unlinked, and the staff cards do not change. An open `/report` draft is discarded too.
+- `/my-data` shows the person who asks, privately, the reports still linked to their ID (number, type, status, date, title). It never shows the ID or anyone else's reports.
+- Migration `010` lets `bot_rw` delete from `reporters`, and nothing else.
+
+## Changed
+- The `/report` privacy text and `PRIVACY.md` point to `/forget-me` and `/my-data`. Retention periods are unchanged.
+
+>>> # Feedback Bot v0.6.12
+-# December 22, 2026 · pre-release
+
+## Changed
+- `PRIVACY.md`: adds an effective date, a law reference under each heading (GDPR, UK GDPR, California), a California section with a Do Not Track statement, and where to complain in the EU, UK and California. No behavior change.
+
+>>> # Feedback Bot v0.6.11
+-# December 22, 2026 · pre-release
+
+## Changed
+- Database configuration: the bot now connects with its own limited login instead of the database's main user. Migration `009` adds the `bot_rw` group; the migration runner creates the login from the new `BOT_DB_PASSWORD` setting in `.env`. No behavior change.
+
+>>> # Feedback Bot v0.6.10
+-# December 22, 2026 · pre-release
+
+## Changed
+- The updater checks `.env` before deploying a release. If the release's compose file requires a setting (`${NAME:?...}`) that `.env` lacks or leaves empty, nothing is touched: no backup, no swap, no rollback. It reports the setting's name and deploys on its next run once the setting is added.
+
+>>> # Feedback Bot v0.6.9
+-# December 21, 2026 · pre-release
+
+## Added
+- `/set-changelog-channel` (Manage Server) chooses where release notes are posted. When a new version starts, the bot posts that version's `CHANGELOG.md` entry there once, so the post doubles as confirmation that an update landed. Choosing a channel never posts old entries on its own.
+- `/backfill-changelog` posts every entry the channel hasn't had yet, oldest first. `preview` lists them without posting. A different channel (or a new server) starts empty.
+
+## Changed
+- The image now ships `CHANGELOG.md`. Migration `007` adds `changelog_channel` and `changelog_posts` (channel and message IDs only).
+
+>>> # Feedback Bot v0.6.8
+-# December 21, 2026 · pre-release
+
+## Changed
+- Updates wait until no `/report` drafts are open. The bot publishes its open-draft count (a number, no user data) and the updater retries on its next run while any are open.
+- While the bot is being swapped in, `/report` replies "try again in a minute" instead of starting a draft that would be lost. Users already mid-draft are unaffected.
+- Optional deploy window: set `UPDATE_WINDOW_UTC=HH:MM-HH:MM` in `.env`. `deploy/update.sh --now` bypasses the window and the long wait.
+- If drafts never clear, the update proceeds after 3 hours (`UPDATE_DEFER_LIMIT_SECONDS`).
+
+>>> # Feedback Bot v0.6.7
+-# December 21, 2026 · pre-release
+
+## Changed
+- Container networking configuration. No behavior change.
+
+>>> # Feedback Bot v0.6.6
+-# December 21, 2026 · pre-release
+
+## Fixed
+- The auto-updater's pre-deploy backup failed with `oci: command not found` because `sdanalytics-update.service` had no `~/.local/bin` on its `PATH`. It now sets the same `PATH` as the backup service.
+
+>>> # Feedback Bot v0.6.5
+-# December 21, 2026 · pre-release
+
+## Added
+- `dashboard_reports` view and `dashboard_ro` role (migration `006`) for the planned dashboard. The view carries reference names and no reporter or Discord message IDs; the role is read-only, cannot log in, and can read nothing else.
+
+>>> # Feedback Bot v0.6.4
+-# December 21, 2026 · pre-release
+
+## Changed
+- Build and dependency maintenance. No behavior change.
+
+>>> # Feedback Bot v0.6.3
+-# December 19, 2026 · pre-release
+
+## Added
+- Pull-based auto-updater (`deploy/update.sh`, systemd timer every 10 minutes). It deploys the highest `vX.Y.Z` tag on `main` after taking a backup, rolls back if the bot is not running afterwards, and skips a failed tag until a newer one appears.
+
+>>> # Feedback Bot v0.6.2
+-# December 19, 2026 · pre-release
+
+## Added
+- `PRIVACY.md`: what is stored, why, retention, who can see it, and how to request removal.
+
+## Changed
+- The `/report` privacy notice now states that the user ID may also be used to handle misuse of the bot.
+
+>>> # Feedback Bot v0.6.1
+-# December 19, 2026 · pre-release
+
+## Changed
+- Production container and backup handling configuration. No behavior change.
+
+>>> # Feedback Bot v0.6.0
+-# December 19, 2026 · pre-release
+
+## Added
+- `/report`: one ephemeral panel (Components V2) for bug reports and suggestions. A checklist of a description modal, dropdowns for details and an optional screenshot; Submit enables once the required parts are filled in.
+- Suggestions (`reports.kind = 'suggestion'`) with their own staff card.
+- "Other / not listed" in every dropdown.
+- The draft lives in memory only and expires after 15 minutes of inactivity (the timer pauses while a modal is open). Running `/report` again resumes it. Nothing is stored before Submit.
+
+## Changed
+- Reports always post to the report channel set with `/set-report-channel`, wherever `/report` was run.
+- The privacy notice is shown before a draft starts, not after it is sent.
+- Python dependency updates (9 packages).
+
+## Removed
+- `/bug`, replaced by `/report`.
+
+>>> # Feedback Bot v0.5.0
+-# December 14, 2026 · pre-release
+
+## Added
+- `/set-report-channel` to choose where report cards are posted.
+- `/backfill` to post reports missing from that channel.
+
+## Changed
+- `DISCORD_STAFF_CHANNEL_ID` is no longer used. Migration `005` records which cards were posted.
+
+>>> # Feedback Bot v0.4.0
+-# December 12, 2026 · pre-release
+
+## Changed
+- Screenshots may also be AVIF, HEIC, GIF or BMP. All are re-encoded as PNG or JPEG, which also removes embedded metadata such as GPS position.
+
+>>> # Feedback Bot v0.3.0
+-# December 10, 2026 · pre-release
+
+## Added
+- Production hosting on a single Oracle Always Free VM, with a daily purge and nightly backups. Backups are kept for 14 days, and the bot's privacy line says so.
+
+>>> # Feedback Bot v0.2.0
+-# December 9, 2026 · pre-release
+
+## Added
+- Discord bot with `/bug`, including one optional screenshot validated by its contents.
+- Game systems and map locations as separate reference lists; extra fields for reproducing a bug.
+- `bugs` and `suggestions` database views.
+
+## Fixed
+- The screenshot was not being recorded on bug reports.
+
+>>> # Feedback Bot v0.1.0
+-# December 7, 2026 · pre-release
+
+## Added
+- Database for bug reports and suggestions, migration runner and tests.

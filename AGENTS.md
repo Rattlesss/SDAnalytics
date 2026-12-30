@@ -32,13 +32,14 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 - **Every release is a version.** Each PR states its version (`MAJOR.MINOR.PATCH`, see CHANGELOG.md),
   and the tag (`vX.Y.Z`) is made when the PR merges. Small PRs, frequent patch versions (0.6.1, 0.6.2)
   are preferred over big releases.
-- **Changelog on every PR.** `CHANGELOG.md` is for the maintainer and select staff, so write it
-  technically: say what changed and where (commands, env vars, files, migration numbers in backticks),
-  in present tense. Each entry is ready to paste into Discord: a `>>> # Feedback Bot vX.Y.Z` line, a
+- **Changelog on every PR.** Write the entry in `CHANGELOG-DISCORD.md` (the file the bot reads and posts), then
+  run `make changelog` to regenerate `CHANGELOG.md`, the plain-markdown copy for GitHub; commit both. The
+  changelog is for the maintainer and select staff, so write it technically: say what changed and where (commands, env vars, files, migration numbers in backticks),
+  in present tense. Each entry in the Discord file is ready to paste into Discord: a `>>> # Feedback Bot vX.Y.Z` line, a
   `-# Month D, YYYY · pre-release` line, then `## Added` / `Changed` / `Fixed` / `Removed` sections with one
   bullet per line and under 2,000 characters. Releases that only change hosting or configuration are described briefly
   ("configuration, no behavior change"). `tests/test_changelog.py` enforces the format and
-  the forbidden words. Internal changes (version "none") get no entry and no tag.
+  the forbidden words, and `tests/test_changelog_markdown.py` fails if `CHANGELOG.md` is out of date. Internal changes (version "none") get no entry and no tag.
 - **American English.** Spell everything the American way (behavior, color, organize); `cancelled` is the
   one exception we keep. `tests/test_spelling.py` checks it.
 - **A release tag deploys.** The server updates itself to the newest `vX.Y.Z` tag on main within ~10 minutes

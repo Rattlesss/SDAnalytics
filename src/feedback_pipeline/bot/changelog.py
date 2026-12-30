@@ -1,4 +1,4 @@
-"""CHANGELOG.md as data: each release entry is already a ready-to-paste Discord post.
+"""CHANGELOG-DISCORD.md as data: each release entry is already a ready-to-paste Discord post.
 
 The file ships inside the image, so the bot knows which version it is running by what is at the top.
 Anything that doesn't parse stops everything (nothing is posted), because posting garbage in a
@@ -16,7 +16,7 @@ from ..migrate import REPO_ROOT
 
 log = logging.getLogger("feedback_bot")
 
-CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
+CHANGELOG_PATH = REPO_ROOT / "CHANGELOG-DISCORD.md"
 DISCORD_LIMIT = 2000  # characters in one Discord message
 PREFIX = ">>> # Feedback Bot v"
 _ENTRY_START = re.compile(r"(?m)^(?=" + re.escape(PREFIX) + ")")

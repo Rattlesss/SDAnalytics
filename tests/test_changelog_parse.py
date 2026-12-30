@@ -1,4 +1,4 @@
-"""CHANGELOG.md as data: what the bot posts, in what order, and what it refuses to post."""
+"""CHANGELOG-DISCORD.md as data: what the bot posts, in what order, and what it refuses to post."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def log_of(*entries):
 
 
 def test_the_real_changelog_parses_and_matches_the_file():
-    text = (ROOT / "CHANGELOG.md").read_text()
+    text = (ROOT / "CHANGELOG-DISCORD.md").read_text()
     found = cl.parse(text)
     assert len(found) == text.count("\n>>> # Feedback Bot v") > 10
     assert [e.version for e in found] == sorted({e.version for e in found}, reverse=True)
@@ -132,7 +132,7 @@ def test_a_missing_file_means_no_entries_and_a_log_line(tmp_path, caplog):
 
 
 def test_a_broken_file_means_no_entries_and_a_log_line(tmp_path, caplog):
-    path = tmp_path / "CHANGELOG.md"
+    path = tmp_path / "CHANGELOG-DISCORD.md"
     path.write_text(log_of(entry("1.2.3"), entry("1.2.3")))
     with caplog.at_level(logging.WARNING):
         assert cl.load_entries(path) == []
@@ -140,8 +140,8 @@ def test_a_broken_file_means_no_entries_and_a_log_line(tmp_path, caplog):
 
 
 def test_the_dockerfile_ships_the_changelog_to_where_the_bot_looks():
-    assert "COPY CHANGELOG.md" in (ROOT / "Dockerfile").read_text()
-    assert cl.CHANGELOG_PATH == cl.REPO_ROOT / "CHANGELOG.md"
+    assert "COPY CHANGELOG-DISCORD.md" in (ROOT / "Dockerfile").read_text()
+    assert cl.CHANGELOG_PATH == cl.REPO_ROOT / "CHANGELOG-DISCORD.md"
     assert "CHANGELOG" not in (ROOT / ".dockerignore").read_text()
 
 
@@ -153,7 +153,7 @@ def test_the_file_is_always_read_as_utf8_whatever_the_machines_default(tmp_path,
         return real_read_text(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "read_text", spy)
-    path = tmp_path / "CHANGELOG.md"
+    path = tmp_path / "CHANGELOG-DISCORD.md"
     path.write_text(log_of(entry("1.2.3")), encoding="utf-8")  # the date line holds a '·'
     assert cl.load_entries(path)
     assert codecs.lookup(encodings[0]).name == "utf-8"

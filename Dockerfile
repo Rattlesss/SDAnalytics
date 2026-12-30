@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY db ./db
 # The bot reads its own release notes from here (see bot/changelog.py).
-COPY CHANGELOG.md ./CHANGELOG.md
+COPY CHANGELOG-DISCORD.md ./CHANGELOG-DISCORD.md
 
 # Don't run as root inside the container.
 RUN useradd --create-home --uid 10001 app

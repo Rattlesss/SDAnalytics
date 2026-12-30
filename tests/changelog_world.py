@@ -24,7 +24,7 @@ def releases(tmp_path, monkeypatch):
 
     def _write(*versions, line="- a change"):
         ordered = sorted(versions, key=cl.parse_version, reverse=True)
-        path = tmp_path / "CHANGELOG.md"
+        path = tmp_path / "CHANGELOG-DISCORD.md"
         path.write_text("# Changelog\n\n" + "\n\n".join(entry_text(v, line) for v in ordered) + "\n")
         monkeypatch.setattr(cl, "CHANGELOG_PATH", path)
 
