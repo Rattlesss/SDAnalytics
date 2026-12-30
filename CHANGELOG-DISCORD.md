@@ -16,6 +16,13 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.12
+-# December 30, 2026 · pre-release
+
+## Changed
+- The `/report` forms accept less text: title 100, description 2,000, steps to reproduce 1,000, expected and actual 500 each (constants in `bot/report_draft.py`). The database limits are unchanged, so saved reports are not affected.
+- The describe button reads `Write it up` instead of `Write`, and a part still to do is marked with `⚪` instead of `⬜`.
+
 >>> # Feedback Bot v0.7.11
 -# December 30, 2026 · pre-release
 

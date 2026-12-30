@@ -155,7 +155,7 @@ class ReportPanel(discord.ui.LayoutView):
     def _render_checklist(self) -> None:
         d = self.draft
         is_bug = d.kind == BUG
-        done, todo = "✅", "⬜"
+        done, todo = "✅", "⚪"
         container: discord.ui.Container[ReportPanel] = discord.ui.Container()
 
         heading = "## 🐞 Report a bug" if is_bug else "## 💡 Suggest something"
@@ -176,7 +176,7 @@ class ReportPanel(discord.ui.LayoutView):
             discord.ui.Section(
                 discord.ui.TextDisplay(summary),
                 accessory=self._button(
-                    "Edit" if d.described else "Write",
+                    "Edit" if d.described else "Write it up",
                     self._open_describe,
                     discord.ButtonStyle.secondary if d.described else discord.ButtonStyle.primary,
                     emoji="✏️",
