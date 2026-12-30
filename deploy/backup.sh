@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Nightly encrypted database backup to an Oracle Object Storage bucket.
+# Nightly encrypted database backup to an object storage bucket.
 #
 # Backups contain Discord UIDs, so the dump is encrypted with `age` as it is made:
 # no readable copy is ever written to the VM or the bucket. Only the PUBLIC key
 # (BACKUP_AGE_RECIPIENT in .env) lives on the server. The private key stays with
-# the owner, offline (see DEPLOY.md). The bucket has a lifecycle rule deleting
+# the owner, offline (see the maintainer's runbook). The bucket has a lifecycle rule deleting
 # objects after 14 days, so a purged UID is gone from every backup within 14 days
 # of leaving the live database. This is what the privacy notice promises.
 # No copy is kept on the VM.
@@ -46,8 +46,8 @@ fi
 
 bucket="$(env_get BACKUP_BUCKET)"
 name="feedback-${timestamp}.dump.age"
-# Instance principal auth: the VM proves who it is to Oracle, so no API keys are
-# stored on disk. Needs the dynamic group + policy described in DEPLOY.md.
+# Instance principal auth: the VM proves who it is to the provider, so no API keys are
+# stored on disk.
 oci os object put \
     --auth instance_principal \
     --bucket-name "$bucket" \

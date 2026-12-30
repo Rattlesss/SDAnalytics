@@ -5,7 +5,7 @@ Guidance for anyone (human or AI) working on SDAnalytics. Keep this file short a
 ## What this is
 A Discord bot plus Postgres that collects SurrounDead bug reports and suggestions.
 Players use `/report` (a private panel); staff see report cards in a private channel.
-Self-hosted on one small Oracle VM (see DEPLOY.md). Maintained in spare time.
+Self-hosted on one small VM (see DEPLOY.md). Maintained in spare time.
 
 ## Privacy and security come first
 This tool handles personal data (Discord user IDs) for a community that includes EU and North American
@@ -44,7 +44,7 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
   the forbidden words, and `tests/test_changelog_markdown.py` fails if `CHANGELOG.md` is out of date. Internal changes (version "none") get no entry and no tag.
 - **American English.** Spell everything the American way (behavior, color, organize); `cancelled` is the
   one exception we keep. `tests/test_spelling.py` checks it.
-- **A release tag deploys.** The server updates itself to the newest `vX.Y.Z` tag on main within ~10 minutes
+- **A release tag deploys.** The server updates itself to the newest `vX.Y.Z` tag on main automatically
   (`deploy/update.sh`), so only tag after the PR is merged and CI is green.
 - **Ask before** pushing, tagging, deploying, changing GitHub settings, or touching the server.
   Don't change the repo while only asked to read or plan.
