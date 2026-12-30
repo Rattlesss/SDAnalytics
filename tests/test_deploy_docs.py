@@ -20,6 +20,13 @@ def test_every_setting_in_env_example_is_explained():
         assert f"`{name}`" in DEPLOY, f"DEPLOY.md should explain {name}"
 
 
+def test_deploy_md_lists_no_setting_that_env_example_dropped():
+    """The reverse check: a setting removed from .env.example must not linger in the guide."""
+    section = DEPLOY.split("## Settings: `.env`")[1].split("\n## ")[0]
+    listed = set(re.findall(r"`([A-Z][A-Z0-9_]{3,})`", section))
+    assert listed - set(env_names()) == set(), "DEPLOY.md lists settings that .env.example no longer has"
+
+
 def test_clone_is_over_https_with_no_deploy_key():
     assert "git clone https://github.com/" in DEPLOY
     assert "deploy key" not in DEPLOY.lower().replace("no deploy key", "")

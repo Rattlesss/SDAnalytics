@@ -27,8 +27,9 @@ Copy `.env.example` to `.env` (gitignored) and fill in the values. Never commit 
 - `DATABASE_URL`: connection string for running the bot, scripts and tests on your own machine.
 - `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`: the bot's token and the server it serves.
 - `BACKUP_BUCKET`, `BACKUP_AGE_RECIPIENT`: where encrypted backups go and the public key that encrypts them.
-- `PRIVACY_CONTACT_EMAIL`: the contact address shown in the privacy notice.
 - `UPDATE_WINDOW_UTC`: optional quiet-hours window for updates.
+- `UPDATE_ALLOWED_SIGNERS`: server only. Where the updater finds the keys allowed to sign release tags
+  (see `deploy/SIGNING.md`). Empty uses the default path.
 
 ## Start it
 ```bash
@@ -44,6 +45,7 @@ An applied migration is never edited; add a new file instead.
 
 ## Updates
 A release tag (`vX.Y.Z` on `main`) is picked up by the updater, which backs up first and rolls back if the bot does not start.
+The tag must be signed by a trusted key; `deploy/SIGNING.md` explains the setup.
 
 ## Backups
 Backups are encrypted before they leave the server, kept off the machine, and expire after 14 days (see

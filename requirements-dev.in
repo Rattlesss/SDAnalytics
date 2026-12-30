@@ -1,0 +1,14 @@
+# Direct dev and CI tools: the only file to edit by hand. `make lock` resolves it into requirements-dev.txt.
+-r requirements.in
+-c requirements.txt
+pytest
+pytest-asyncio>=1.5.0
+pytest-cov>=7.1
+black>=26.12
+isort>=9.0.2
+ruff>=0.17.8
+mypy>=2.5
+bandit>=1.9.4
+pip-audit>=2.10.1
+mutmut>=3.10
+pre-commit>=4.7
