@@ -50,6 +50,7 @@ only_mutate = [
     "src/feedback_pipeline/bot/changelog.py",
     "src/feedback_pipeline/bot/images.py",
     "src/feedback_pipeline/bot/maintenance.py",
+    "src/feedback_pipeline/bot/privacy_commands.py",
     "src/feedback_pipeline/bot/report_draft.py",
     "src/feedback_pipeline/bot/validation.py",
 ]
@@ -78,6 +79,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_images_pixels.py",
     "tests/test_maintenance.py",
     "tests/test_privacy.py",
+    "tests/test_privacy_commands.py",
     "tests/test_report_draft.py",
     "tests/test_report_draft_text.py",
     "tests/test_report_forms.py",

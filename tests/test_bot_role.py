@@ -15,6 +15,7 @@ import pytest
 
 ROLE = "bot_rw"
 READ, WRITE, UPSERT = {"SELECT"}, {"SELECT", "INSERT"}, {"SELECT", "INSERT", "UPDATE"}
+FORGETTABLE = {"SELECT", "INSERT", "DELETE"}  # /forget-me removes a reporter, and only that
 EVERY_PRIVILEGE = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
 
 TABLES = {
@@ -25,7 +26,7 @@ TABLES = {
     "locations": READ,
     "versions": READ,
     # What a report is made of: added, never changed or removed by the bot (the purge job does that).
-    "reporters": WRITE,
+    "reporters": FORGETTABLE,  # a reporter can be deleted by /forget-me
     "reports": WRITE,
     "attachments": WRITE,
     # Where things were posted: set up and moved by the bot.

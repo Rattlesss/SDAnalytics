@@ -18,7 +18,7 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 - Collect the minimum. Nothing is saved before the user presses Submit; drafts stay in memory.
 - Retention: ID removed 7 days after a report closes, hard cap 180 days, backups expire after 14 days.
   If you change a number, change the bot's privacy text, PRIVACY notice and DEPLOY.md together.
-- Users must be able to have their data deleted at any time (`/forget-me` is planned).
+- Users must be able to have their data deleted at any time (`/forget-me` deletes the reporter row; `/my-data` shows what is stored).
 - Screenshots: only real images (checked by decoding, never by file name), re-saved as PNG or JPEG so
   hidden metadata is gone. Never reuse the uploader's file name.
 - Secrets live in `.env` only (gitignored). Never commit tokens. Use a **separate bot token and test

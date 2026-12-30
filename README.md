@@ -43,7 +43,7 @@ The player-facing version is [PRIVACY.md](PRIVACY.md); tests keep the numbers in
 - That ID is removed 7 days after a report closes, and after 180 days without a new report whatever the
   status. Backups expire after 14 days, so a removed ID is gone from everywhere within about 3 weeks.
 - Backups are encrypted before they leave the server.
-- Built with GDPR and North American privacy law in mind. A `/forget-me` command is planned.
+- Built with GDPR and North American privacy law in mind. `/forget-me` deletes your Discord user ID and `/my-data` shows what is stored.
 
 
 ## Quality
@@ -79,7 +79,7 @@ To run the bot, fill in the `DISCORD_*` values in `.env` and start
 
 ## Status
 Work in progress, maintained in spare time. Version history: [CHANGELOG.md](CHANGELOG.md). Planned:
-`/forget-me` and a way to see your own data, and a staff dashboard.
+a staff dashboard.
 
 
 ## License
