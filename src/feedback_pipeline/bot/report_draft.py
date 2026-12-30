@@ -19,13 +19,14 @@ from .labels import display_label
 IDLE_TIMEOUT = 15 * 60  # a draft with no clicks for this long is dropped
 FORM_TIMEOUT = 60 * 60  # how long someone may spend typing in one form
 
-# How much a player can type. Short on purpose, so a staff card stays roomy. The database accepts more
-# (title 200, description 4,000, steps 2,000, expected and actual 1,000), so saved reports are unaffected.
+# How much a player can type. Short on purpose: a staff card holds 4,000 characters of text in all, and
+# these always fit with room to spare. The database accepts more (title 200, description 4,000, steps 2,000,
+# expected and actual 1,000), so saved reports are unaffected.
 TITLE_MAX = 100
-DESCRIPTION_MAX = 2000
-STEPS_MAX = 1000
-EXPECTED_MAX = 500
-ACTUAL_MAX = 500
+DESCRIPTION_MAX = 1500
+STEPS_MAX = 700
+EXPECTED_MAX = 400
+ACTUAL_MAX = 400
 STALE_GRACE = 60 * 60  # old panels keep answering ("expired") for this long
 SUBMIT_COOLDOWN = 60  # seconds between submitted reports, per person
 

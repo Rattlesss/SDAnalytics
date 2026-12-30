@@ -11,6 +11,7 @@ from fakes import (
     FakeInteraction,
     as_admin,
     buttons,
+    card_text,
     full_bug,
     make_ref,
     png_bytes,
@@ -19,7 +20,7 @@ from feedback_pipeline.bot import report_draft as rd
 from feedback_pipeline.bot import report_forms as rf
 from feedback_pipeline.bot import report_panel as rp
 from feedback_pipeline.bot import repository as repo
-from feedback_pipeline.bot.staff import report_embed
+from feedback_pipeline.bot.staff import report_card
 
 
 async def test_worst_case_panel_fits_discord_limits():
@@ -103,9 +104,9 @@ async def test_submit_saves_report_and_posts_card_to_staff_channel(aconn):
     ).fetchone()
     assert row[1:] == ("bug", 4242)
     card = bot.channel.sent[0]
-    assert card["embed"].title == f"Bug #{row[0]}: Car explodes"
+    assert f"-# 🐞 Bug #{row[0]}\n## Car explodes" in card_text(card["view"])
     assert card["file"].filename == f"bug-{row[0]}.png"
-    assert "4242" not in str(card["embed"].to_dict())  # no identity in the staff channel
+    assert "4242" not in str(card["view"].to_components())  # no identity in the staff channel
     thanks = str(interaction.edits[-1]["view"].to_components())
     assert f"Bug #{row[0]}" in thanks
     assert panel.state == "submitted" and 4242 not in bot.report_panels
@@ -158,10 +159,9 @@ async def test_suggestion_is_saved_and_gets_its_own_card(aconn):
 
     missing = await repo.reports_missing_card(aconn, 10)
     card = next(m for m in missing if m.report_id == report_id)
-    embed = report_embed(report_id, card.report, await repo.load_all_names(aconn))
-    fields = {f.name for f in embed.fields}
-    assert embed.title == f"Suggestion #{report_id}: More cars"
-    assert "Type" not in fields and "Platform" not in fields and "System" in fields
+    text = card_text(report_card(report_id, card.report, await repo.load_all_names(aconn)))
+    assert f"-# 💡 Suggestion #{report_id}\n## More cars" in text
+    assert "**Type**" not in text and "**Platform**" not in text and "**System**" in text
 
 
 async def test_choose_then_back_keeps_what_was_typed():

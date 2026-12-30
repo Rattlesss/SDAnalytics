@@ -135,3 +135,18 @@ class FakeUpload:
 
 def buttons(panel):
     return {i.label: i for i in panel.walk_children() if isinstance(i, discord.ui.Button)}
+
+
+def card_text(view: discord.ui.LayoutView) -> str:
+    """Every line of text on a staff card, as one string."""
+    return "\n".join(i.content for i in view.walk_children() if isinstance(i, discord.ui.TextDisplay))
+
+
+def card_images(view: discord.ui.LayoutView) -> list[str]:
+    """The addresses of the pictures shown on a staff card."""
+    return [
+        str(item.media.url)
+        for gallery in view.walk_children()
+        if isinstance(gallery, discord.ui.MediaGallery)
+        for item in gallery.items
+    ]

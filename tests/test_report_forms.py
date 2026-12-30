@@ -137,10 +137,10 @@ def test_the_form_limits_are_modest_and_within_what_the_database_accepts():
     # steps 2,000, expected and actual 1,000), so nothing already saved is affected.
     assert (rd.TITLE_MAX, rd.DESCRIPTION_MAX, rd.STEPS_MAX, rd.EXPECTED_MAX, rd.ACTUAL_MAX) == (
         100,
-        2000,
-        1000,
-        500,
-        500,
+        1500,
+        700,
+        400,
+        400,
     )
 
 

@@ -16,6 +16,16 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.13
+-# December 30, 2026 · pre-release
+
+## Changed
+- Staff cards are a sectioned report instead of an embed. `report_card` in `bot/staff.py` builds a layout with a title block (`🐞 Bug #5` or `💡 Suggestion #2`), then `Details`, `Description` (`Idea` for a suggestion), `Steps to reproduce`, `Expected`, `Actual` and `Screenshot`, each set apart by a separator, with a red or gold side stripe for bug or suggestion.
+- Option names on a card are tidied like the dropdowns (`display_label`, display only). A part the player left empty shows `—`; nothing is stored in its place.
+- A card holds 4,000 characters of text in all. The form limits are trimmed to fit: description 1,500, steps to reproduce 700, expected and actual 400 each (title stays 100). The database limits are unchanged.
+- Cards are sent with mentions turned off. A card posted by `/backfill` shows when it was reported and links the original screenshot post.
+- Cards no longer use embeds, so `report_embed` is removed.
+
 >>> # Feedback Bot v0.7.12
 -# December 30, 2026 · pre-release
 

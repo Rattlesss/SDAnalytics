@@ -53,6 +53,7 @@ only_mutate = [
     "src/feedback_pipeline/bot/maintenance.py",
     "src/feedback_pipeline/bot/privacy_commands.py",
     "src/feedback_pipeline/bot/report_draft.py",
+    "src/feedback_pipeline/bot/staff.py",
     "src/feedback_pipeline/bot/validation.py",
 ]
 also_copy = [
@@ -86,5 +87,6 @@ pytest_add_cli_args_test_selection = [
     "tests/test_report_draft_text.py",
     "tests/test_report_forms.py",
     "tests/test_report_panel.py",
+    "tests/test_staff_card.py",
     "tests/test_validation.py",
 ]

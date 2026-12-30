@@ -34,7 +34,7 @@ from .changelog_commands import register_changelog_commands
 from .maintenance import BUSY, UPDATING, PanelRegistry, is_draining
 from .privacy_commands import register_privacy_commands
 from .report_panel import ReportPanel
-from .staff import report_embed
+from .staff import report_card
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
@@ -120,20 +120,18 @@ class FeedbackBot(discord.Client):
             names = await repo.load_all_names(conn)
         posted = 0
         for card in missing[:limit]:
-            embed = report_embed(card.report_id, card.report, names)
-            embed.timestamp = card.created_at
+            link = None
             if card.screenshot_at:
                 where = "/".join(str(part) for part in (self.guild.id, *card.screenshot_at))
-                embed.add_field(
-                    name="Screenshot",
-                    value=f"[In the original post](https://discord.com/channels/{where})",
-                    inline=False,
-                )
+                link = f"https://discord.com/channels/{where}"
+            view = report_card(
+                card.report_id, card.report, names, reported_at=card.created_at, screenshot_link=link
+            )
             async with self.posting:
                 async with self.pool.connection() as conn:
                     if await repo.has_report_card(conn, card.report_id, channel.id):
                         continue
-                message = await channel.send(embed=embed)
+                message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
                 async with self.pool.connection() as conn:
                     await repo.add_report_card(conn, card.report_id, channel.id, message.id)
             posted += 1

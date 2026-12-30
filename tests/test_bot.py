@@ -9,11 +9,11 @@ import io
 import pytest
 from PIL import Image
 
-from fakes import as_admin
+from fakes import as_admin, card_images, card_text
 from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.cards import SCREENSHOT_LOST, clean_screenshot, post_report_card
 from feedback_pipeline.bot.images import BadImage
-from feedback_pipeline.bot.staff import report_embed
+from feedback_pipeline.bot.staff import report_card
 from feedback_pipeline.bot.validation import blank_to_none, check_image
 
 # --- validation -----------------------------------------------------------------------
@@ -46,10 +46,10 @@ def test_blank_to_none():
     assert blank_to_none(" hi ") == "hi"
 
 
-# --- staff embed ------------------------------------------------------------------------
+# --- staff card -------------------------------------------------------------------------
 
 
-def test_embed_has_details_and_no_reporter_identity():
+def test_card_has_details_and_no_reporter_identity():
     ref = repo.ReferenceData(bug_types=[repo.Option(1, "crash")], systems=[repo.Option(2, "vehicles")])
     bug = repo.NewReport(
         title="Car explodes",
@@ -58,22 +58,15 @@ def test_embed_has_details_and_no_reporter_identity():
         system_id=2,
         steps_to_reproduce="1. drive",
     )
-    embed = report_embed(42, bug, ref, "shot.png")
-    fields = {f.name: f.value for f in embed.fields}
+    view = report_card(42, bug, ref, "shot.png")
+    text = card_text(view)
 
-    assert embed.title == "Bug #42: Car explodes"
-    assert fields["Type"] == "crash" and fields["System"] == "vehicles" and fields["Location"] == "—"
-    assert fields["Steps to reproduce"] == "1. drive"
-    assert "Expected" not in fields
-    assert embed.image.url == "attachment://shot.png"
-    text = str(embed.to_dict()).lower()
-    assert "reporter" not in text and "user" not in text
-
-
-def test_embed_clips_long_text():
-    bug = repo.NewReport(title="t" * 300, description="d" * 5000, bug_type_id=1)
-    embed = report_embed(1, bug, repo.ReferenceData())
-    assert len(embed.title) <= 256 and len(embed.description) <= 4000
+    assert "-# 🐞 Bug #42\n## Car explodes" in text
+    assert "**Type** · Crash" in text and "**System** · Vehicles" in text and "**Location** · —" in text
+    assert "### Steps to reproduce\n1. drive" in text
+    assert "### Expected\n—" in text
+    assert card_images(view) == ["attachment://shot.png"]
+    assert "reporter" not in text.lower() and "user" not in text.lower()
 
 
 # --- command wiring -----------------------------------------------------------------------
@@ -210,7 +203,7 @@ class _FakeBot:
         return self.channel
 
 
-async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
+async def test_screenshot_is_recorded_when_shown_in_the_card(aconn):
     report_id = await repo.create_report(aconn, 1, repo.NewReport(title="t", description="d", bug_type_id=1))
     bot = _FakeBot(aconn)
     screenshot = await clean_screenshot(_FakeScreenshot())
@@ -221,7 +214,8 @@ async def test_screenshot_is_recorded_when_shown_in_embed(aconn):
 
     assert note == ""  # no "couldn't be saved" message
     filename = f"bug-{report_id}.png"  # our own name, never the uploader's
-    assert bot.channel.sent[0]["embed"].image.url == f"attachment://{filename}"
+    assert card_images(bot.channel.sent[0]["view"]) == [f"attachment://{filename}"]
+    assert bot.channel.sent[0]["allowed_mentions"].everyone is False  # player text can never ping
     row = await (
         await aconn.execute(
             "SELECT discord_channel_id, discord_message_id, filename, content_type, size_bytes "
@@ -325,10 +319,11 @@ async def test_backfill_posts_only_what_is_missing_in_order(aconn):
     assert await bot.backfill(channel, limit=2) == (1, 0)
     assert await bot.backfill(channel) == (0, 0)
 
-    embeds = [sent["embed"] for sent in channel.sent]
-    assert [e.title for e in embeds] == [f"Bug #{i}: t{n}" for n, i in enumerate(ids)]
-    assert {f.name: f.value for f in embeds[0].fields}["Screenshot"].endswith("/channels/1/77/88)")
-    assert embeds[0].timestamp is not None
+    cards = [card_text(sent["view"]) for sent in channel.sent]
+    assert [t.splitlines()[:2] for t in cards] == [[f"-# 🐞 Bug #{i}", f"## t{n}"] for n, i in enumerate(ids)]
+    assert "[Screenshot in the original post](https://discord.com/channels/1/77/88)" in cards[0]
+    assert "-# Reported <t:" in cards[0]
+    assert all(sent["allowed_mentions"].everyone is False for sent in channel.sent)
     assert len(await repo.reports_missing_card(aconn, 11)) == 3  # a new channel starts empty
 
 
