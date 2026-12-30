@@ -23,12 +23,17 @@
 #   - "update.sh --now" skips the window and the long wait, but still lets open drafts finish
 #     (up to UPDATE_DRAIN_GRACE_SECONDS, default 120).
 #
+# Release tags must be SSH-signed by a key in the allowed-signers file (see verify.sh and SIGNING.md).
+# There is no switch that turns the check off.
+#
 # UPDATE_SETTLE_SECONDS (default 25): how long to wait before checking the bot is up.
 # UPDATE_BACKUP_CMD: the backup command (default deploy/backup.sh).
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 # shellcheck source=drain.sh
 source "$(dirname "$0")/drain.sh"
+# shellcheck source=verify.sh
+source "$(dirname "$0")/verify.sh"
 
 force_now=0
 case "${1:-}" in
@@ -79,9 +84,13 @@ if [[ "$(cat "$failed_file" 2>/dev/null || true)" == "$newest" ]]; then
     exit 0
 fi
 
+# Check WHO made the tag before anything is built (verify.sh). Sets release_sha; fails closed.
+verify_release "$newest"
+# shellcheck disable=SC2154  # release_sha is set by verify_release
+
 # A release can insist on a new .env setting (${NAME:?...} in its compose file). Without it the stack
 # wouldn't start, so stop before touching anything; the next run deploys once the setting is there.
-missing="$(missing_settings "$newest" | tr '\n' ' ')"
+missing="$(missing_settings "$release_sha" | tr '\n' ' ')"
 if [[ -n "${missing// /}" ]]; then
     echo "error: ${newest} needs ${missing}in .env first (see DEPLOY.md). Add it, and the next run deploys." >&2
     exit 1
@@ -126,7 +135,7 @@ bot_is_running() {
     grep -qx bot < <(compose ps --status running --services 2>/dev/null)
 }
 
-git checkout --quiet --detach "$newest"
+git checkout --quiet --detach "$release_sha"
 if compose up -d --build && bot_is_running; then
     echo "$newest" > "$state_file"
     rm -f "$failed_file" "$deferred_file"

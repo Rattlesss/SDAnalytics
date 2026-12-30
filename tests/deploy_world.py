@@ -8,6 +8,7 @@ the part of the bot container's /tmp, so tests can say how many drafts are open.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -53,6 +54,22 @@ esac
 """
 
 
+def make_key(directory: Path, name: str) -> Path:
+    """A real ed25519 key pair (no passphrase, test only). Fails loudly if ssh-keygen is missing."""
+    key = directory / name
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", name, "-f", str(key)], check=True)
+    return key
+
+
+def allowed_signers_line(key: Path) -> str:
+    return f'maintainer namespaces="git" {key.with_suffix(".pub").read_text().strip()}\n'
+
+
+def signed_tag(cwd, tag, key: Path):
+    """Create an annotated tag signed with the SSH key, the way the maintainer does."""
+    git(cwd, "-c", "gpg.format=ssh", "-c", f"user.signingkey={key}", "tag", "-s", "-m", tag, tag)
+
+
 def sh(*args, cwd, env=None, check=True):
     return subprocess.run(args, cwd=cwd, env=env, check=check, capture_output=True, text=True)
 
@@ -69,16 +86,25 @@ def world(tmp_path):
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     git(tmp_path, "clone", "-q", str(origin), str(work))
     (work / "deploy").mkdir()
-    for name in ("common.sh", "drain.sh", "update.sh"):
+    for name in ("common.sh", "drain.sh", "verify.sh", "update.sh"):
         shutil.copy(ROOT / "deploy" / name, work / "deploy" / name)
     (work / "docker-compose.prod.yml").write_text("services: {}\n")
     (work / ".gitignore").write_text(".env\n")
+
+    keys = tmp_path / "keys"
+    keys.mkdir()
+    maintainer = make_key(keys, "maintainer")
+    allowed = keys / "allowed_signers"
+    allowed.write_text(allowed_signers_line(maintainer))
 
     def release(tag, text):
         (work / "VERSION").write_text(text)
         git(work, "add", "-A")
         git(work, "commit", "-q", "-m", text)
-        git(work, "tag", tag)
+        if re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            signed_tag(work, tag, maintainer)
+        else:
+            git(work, "tag", tag)  # "nightly" is never a release, signed or not
 
     release("v0.6.0", "0.6.0")
     release("v0.6.1", "0.6.1")
@@ -90,7 +116,9 @@ def world(tmp_path):
 
     git(tmp_path, "clone", "-q", str(origin), str(server))
     git(server, "checkout", "-q", "--detach", "v0.6.0")
-    (server / ".env").write_text("POSTGRES_USER=u\nPOSTGRES_PASSWORD=p\nPOSTGRES_DB=d\n")
+    (server / ".env").write_text(
+        f"POSTGRES_USER=u\nPOSTGRES_PASSWORD=p\nPOSTGRES_DB=d\nUPDATE_ALLOWED_SIGNERS={allowed}\n"
+    )
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -100,12 +128,13 @@ def world(tmp_path):
     log.touch()
     bot_tmp = tmp_path / "bot-tmp"
     bot_tmp.mkdir()
-    return SimpleWorld(server, work, bin_dir, log, bot_tmp)
+    return SimpleWorld(server, work, bin_dir, log, bot_tmp, maintainer, allowed)
 
 
 class SimpleWorld:
-    def __init__(self, server, work, bin_dir, log, bot_tmp):
+    def __init__(self, server, work, bin_dir, log, bot_tmp, key, allowed):
         self.server, self.work, self.bin_dir, self.log, self.bot_tmp = server, work, bin_dir, log, bot_tmp
+        self.key, self.allowed = key, allowed
         self.env = {
             **os.environ,
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -138,7 +167,7 @@ class SimpleWorld:
             (self.work / "docker-compose.prod.yml").write_text(compose)
         git(self.work, "add", "-A")
         git(self.work, "commit", "-q", "-m", tag)
-        git(self.work, "tag", tag)
+        signed_tag(self.work, tag, self.key)
         git(self.work, "push", "-q", "origin", "main", "--tags")
 
     def open_drafts(self, count):

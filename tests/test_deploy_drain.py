@@ -211,5 +211,5 @@ def test_the_window_setting_is_documented_where_people_look():
 
 
 def test_the_scripts_stay_small_enough_to_read():
-    for name in ("update.sh", "drain.sh"):
+    for name in ("update.sh", "drain.sh", "verify.sh"):
         assert len((Path(ROOT) / "deploy" / name).read_text().splitlines()) < 160, name
