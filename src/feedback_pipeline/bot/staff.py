@@ -77,6 +77,8 @@ def _facts(report: NewReport, ref: ReferenceData) -> list[tuple[str, str]]:
 
 def _details(report: NewReport, ref: ReferenceData) -> str:
     facts = [*_facts(report, ref), ("Location", _name(ref, "locations", report.location_id))]
+    if report.kind == "bug":
+        facts.append(("Mods", NONE if report.used_mods is None else "Yes" if report.used_mods else "No"))
     return "### Details\n" + "\n".join(f"**{label}** · {value}" for label, value in facts)
 
 

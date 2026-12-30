@@ -38,7 +38,7 @@ async def test_dropdowns_are_alphabetical_with_other_last(ref):
         "Visual glitch",
         "Other",
     ]
-    assert _names(ref.platforms) == ["Linux", "macOS", "Steam Deck", "Windows", "Other"]
+    assert _names(ref.platforms) == ["Windows", "Steam Deck", "Linux", "macOS", "Other"]
     assert _names(ref.systems)[0] == "Base Building" and _names(ref.systems)[-1] == "Other"
     assert _names(ref.systems) == [*sorted(_names(ref.systems)[:-1], key=str.lower), "Other"]
 

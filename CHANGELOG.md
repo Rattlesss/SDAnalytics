@@ -14,16 +14,17 @@ format the bot posts to Discord. Edit that file, not this one.
 ## [0.7.16] - 2026-12-30
 
 ### Added
-- Migration `011_report_form_choices.sql` adds an `active` flag to `bug_types`, `systems`, `locations`, `platforms` and `versions` (the form offers only active rows; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). The `dashboard_reports` view gains `location_group`, still with no reporter columns.
-- 18 new places and Version `0.8.0c`. The place list now matches the game's in-game names (for example `Astral Observatory`, `Classified Area`, `Longdown Valley Resort`), and `0.8` is retired.
-- The report panel is three pages in one message: a short checklist, a `Details` page and a `Location` page, each with a back button (`bot/report_pages.py`). The checklist shows a one-line summary of what was picked.
-- The `Location` page has one dropdown per group, says to pick one place, shows `You picked: <place>`, and has a `Clear` button. A new pick replaces the old one.
+- Migration `011_report_form_choices.sql`: an `active` flag on `bug_types`, `systems`, `locations`, `platforms` and `versions` (the form offers active rows only; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). `dashboard_reports` gains `location_group`, still with no reporter columns.
+- 18 new places in the game's own names, and version `0.8.0c`. `0.8` is retired.
+- Migration `012_platform_order_and_mods.sql`: `reports.used_mods` (yes or no, bugs only) and `platforms.position`. The form asks `Have you ever used mods?` (required for bugs), the full staff card shows `Mods`, and `dashboard_reports` gains `used_mods`.
+- The report panel is three pages in one message: a short checklist with a one-line summary, `Details` and `Location`, each with a back button (`bot/report_pages.py`). The `Location` page has one dropdown per group, says to pick one place, shows `You picked: <place>`, and has `Clear`.
 
 ### Changed
-- The two overlapping questions are now `What went wrong?` (eight choices, such as Crash or freeze, Lag or low FPS and Visual glitch, ending in Other) and `Where in the game?` (Base Building, Combat & Weapons, Crafting, Enemies & AI, Inventory & Items, Menus & Settings, Survival, Trading, Vehicles, World & Exploration, Other). `bug_type_id` and `system_id` keep their names.
-- Dropdowns are A to Z with `Other` last, and versions are newest first (`sorted_options` in `bot/repository.py`).
-- Names are stored with proper capitals (`Steam Deck`, `macOS`), so the tidy-up code is gone.
-- `FACT_CLIP` on the short staff card is 24 so the longest choice shows whole.
+- `What went wrong?` and `Where in the game?` replace the two overlapping questions; `bug_type_id` and `system_id` keep their names.
+- Dropdowns are A to Z with `Other` last, versions newest first, and platforms Windows, Steam Deck, Linux, macOS, Other (Linux and macOS marked `[Unsupported]` in the dropdown only).
+- Names are stored with proper capitals, so the tidy-up code is gone.
+- `FACT_CLIP` on the short staff card is 24, so the longest choice shows whole.
+- The two small-print lines under the checklist sit together.
 
 ### Removed
 - `bot/labels.py` (`display_label`) and the hidden-location list.

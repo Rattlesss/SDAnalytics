@@ -290,3 +290,9 @@ def test_a_value_exactly_at_the_limit_is_not_cut_and_a_cut_never_leaves_a_space_
     assert f"**System** {exact}" + GAP in whole
     cut = card_text(report_card(5, _bug(system_id=3), names, expanded=False))
     assert "**System** " + "a" * (FACT_CLIP - 2) + "…" + GAP in cut
+
+
+def test_the_full_card_says_whether_the_reporter_has_used_mods_and_a_suggestion_does_not():
+    for answer, shown in ((True, "Yes"), (False, "No"), (None, "—")):
+        assert f"**Mods** · {shown}" in card_text(report_card(5, _bug(used_mods=answer), REF))
+    assert "**Mods**" not in card_text(report_card(5, _bug(kind="suggestion"), REF))

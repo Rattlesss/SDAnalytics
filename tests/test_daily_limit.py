@@ -80,6 +80,7 @@ async def _real_bug(conn):
             "system_id": ref.systems[0].id,
             "platform_id": None,
             "version_id": ref.versions[0].id,
+            "used_mods": 0,
         },
     )
 

@@ -38,7 +38,7 @@ def details_summary(panel: ReportPanel) -> str:
     """What has been picked so far, in the order it is asked ("" if nothing yet)."""
     answers = panel.draft.answers
     return " · ".join(
-        _answer_name(panel, f.ref_kind, answers[f.column])
+        f.prefix + _answer_name(panel, f.ref_kind, answers[f.column])
         for f in panel.draft.details()
         if f.column in answers
     )
@@ -78,7 +78,7 @@ def render_details_page(panel: ReportPanel) -> None:
     for detail in d.details():
         current = d.answers.get(detail.column, ...)  # ... = not answered yet
         current_value = UNLISTED if current is None else (str(current) if current is not ... else None)
-        choices = dropdown_choices(getattr(panel.bot.ref, detail.ref_kind))
+        choices = dropdown_choices(getattr(panel.bot.ref, detail.ref_kind), detail.unlisted)
         select: discord.ui.Select[ReportPanel] = discord.ui.Select(
             placeholder=detail.label,
             min_values=0 if d.kind not in detail.required_for else 1,
@@ -213,7 +213,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
     summary = details_summary(panel)
     mark = done if d.details_done() else todo
     what = (
-        "What went wrong, where in the game, your platform and game version."
+        "What went wrong, where, platform, version and mods."
         if is_bug
         else "Where in the game your idea fits (optional)."
     )

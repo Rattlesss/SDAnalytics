@@ -16,6 +16,7 @@ class Option:
     id: int
     name: str
     group: str | None = None  # only places have one: civilian, military or survivor
+    supported: bool = True  # only platforms can be unsupported (still selectable, marked on the form)
 
 
 @dataclass
@@ -28,6 +29,8 @@ class ReferenceData:
     locations: list[Option] = field(default_factory=list)
     platforms: list[Option] = field(default_factory=list)
     versions: list[Option] = field(default_factory=list)
+    # A fixed yes/no question, not a table. The ids 1 and 0 are what the form stores.
+    used_mods: list[Option] = field(default_factory=lambda: [Option(1, "Yes"), Option(0, "No")])
 
     def get(self, kind: str, option_id: int) -> Option | None:
         return next((o for o in getattr(self, kind) if o.id == option_id), None)
@@ -52,7 +55,10 @@ async def load_reference_data(conn: AsyncConnection) -> ReferenceData:
         locations=sorted_options(
             await _options(conn, "SELECT id, name, category FROM locations WHERE active")
         ),
-        platforms=sorted_options(await _options(conn, "SELECT id, name FROM platforms WHERE active")),
+        platforms=await _options(
+            conn,
+            "SELECT id, name, NULL, supported FROM platforms WHERE active ORDER BY position, id",
+        ),
         # Newest version first: that is the one most reports are about.
         versions=await _options(
             conn,
@@ -154,6 +160,7 @@ class NewReport:
     steps_to_reproduce: str | None = None
     expected_behavior: str | None = None
     actual_behavior: str | None = None
+    used_mods: bool | None = None  # bugs only
 
 
 async def create_report(conn: AsyncConnection, discord_uid: int, report: NewReport) -> int:
@@ -164,8 +171,8 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
             """INSERT INTO reports (
                    kind, title, description, bug_type_id, system_id, location_id,
                    platform_id, version_id, steps_to_reproduce, expected_behavior,
-                   actual_behavior, reporter_id)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   actual_behavior, used_mods, reporter_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
                 report.kind,
@@ -179,6 +186,7 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
                 report.steps_to_reproduce,
                 report.expected_behavior,
                 report.actual_behavior,
+                report.used_mods,
                 reporter_id,
             ),
         )
@@ -298,7 +306,7 @@ async def card_on_message(
         await conn.execute(
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
                       r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
-                      r.actual_behavior, r.created_at,
+                      r.actual_behavior, r.used_mods, r.created_at,
                       a.discord_channel_id, a.discord_message_id, a.filename
                  FROM report_cards c
                  JOIN reports r ON r.id = c.report_id
@@ -309,7 +317,7 @@ async def card_on_message(
     ).fetchone()
     if row is None:
         return None
-    return StoredCard(NewReport(*row[0:11]), row[11], Screenshot(*row[12:15]) if row[12] else None)
+    return StoredCard(NewReport(*row[0:12]), row[12], Screenshot(*row[13:16]) if row[13] else None)
 
 
 @dataclass(frozen=True)
@@ -326,7 +334,8 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
         await conn.execute(
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
                       r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
-                      r.actual_behavior, r.id, r.created_at, a.discord_channel_id, a.discord_message_id
+                      r.actual_behavior, r.used_mods, r.id, r.created_at,
+                      a.discord_channel_id, a.discord_message_id
                  FROM reports r
                  LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
                 WHERE NOT EXISTS (SELECT 1 FROM report_cards c
@@ -335,7 +344,7 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
             (channel_id,),
         )
     ).fetchall()
-    return [MissingCard(r[11], NewReport(*r[0:11]), r[12], (r[13], r[14]) if r[13] else None) for r in rows]
+    return [MissingCard(r[12], NewReport(*r[0:12]), r[13], (r[14], r[15]) if r[14] else None) for r in rows]
 
 
 async def load_all_names(conn: AsyncConnection) -> ReferenceData:
@@ -344,6 +353,6 @@ async def load_all_names(conn: AsyncConnection) -> ReferenceData:
         bug_types=await _options(conn, "SELECT id, name FROM bug_types"),
         systems=await _options(conn, "SELECT id, name FROM systems"),
         locations=await _options(conn, "SELECT id, name, category FROM locations"),
-        platforms=await _options(conn, "SELECT id, name FROM platforms"),
+        platforms=await _options(conn, "SELECT id, name, NULL, supported FROM platforms"),
         versions=await _options(conn, "SELECT id, label FROM versions"),
     )

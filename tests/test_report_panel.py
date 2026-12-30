@@ -74,6 +74,7 @@ async def test_submit_saves_report_and_posts_card_to_staff_channel(aconn):
             "system_id": ref.systems[0].id,
             "platform_id": None,
             "version_id": ref.versions[0].id,
+            "used_mods": 0,
         },
     )
     buffer = io.BytesIO()

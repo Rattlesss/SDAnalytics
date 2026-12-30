@@ -150,7 +150,7 @@ def test_reports_saved_under_the_old_options_keep_their_meaning(make_database, t
     before = tmp_path / "before"
     before.mkdir()
     for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
-        if not path.name.startswith("011"):
+        if not path.name.startswith(("011", "012")):
             shutil.copy(path, before / path.name)
     url = make_database()
     migrate(url, before)  # the database as production has it today
@@ -171,7 +171,7 @@ def test_reports_saved_under_the_old_options_keep_their_meaning(make_database, t
                VALUES ('bug', 'old', 'old report', %s, %s, %s, %s, %s)""",
             (ids["bug_types"], ids["systems"], ids["locations"], ids["platforms"], ids["versions"]),
         )
-    assert migrate(url) == ["011_report_form_choices.sql"]
+    assert migrate(url) == ["011_report_form_choices.sql", "012_platform_order_and_mods.sql"]
     with psycopg.connect(url) as conn:
         row = conn.execute(
             "SELECT bug_type, system, location, platform, version FROM dashboard_reports WHERE title = 'old'"

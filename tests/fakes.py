@@ -103,7 +103,7 @@ def full_bug() -> rd.ReportDraft:
         title="Car explodes",
         description="It explodes",
         steps="1. drive",
-        answers={"bug_type_id": 1, "system_id": 2, "platform_id": 3, "version_id": 4},
+        answers={"bug_type_id": 1, "system_id": 2, "platform_id": 3, "version_id": 4, "used_mods": 1},
     )
 
 
@@ -115,7 +115,7 @@ def make_ref(locations=25):
     return repo.ReferenceData(
         bug_types=options(["Crash or freeze", "Visual glitch", "Other"]),
         systems=options([f"System {i}" for i in range(14)]),
-        platforms=options(["Linux", "Windows", "Other"]),
+        platforms=[repo.Option(1, "Windows"), repo.Option(2, "Linux", None, False), repo.Option(3, "Other")],
         versions=options(["0.8.0c", "0.8.0b"]),
         locations=repo.sorted_options(places),
     )

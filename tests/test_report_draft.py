@@ -11,7 +11,7 @@ from fakes import (
 from feedback_pipeline.bot import report_draft as rd
 
 
-def test_bug_needs_description_and_four_details():
+def test_bug_needs_a_description_and_five_details():
     draft = rd.ReportDraft(kind="bug")
     assert draft.missing() == [
         "a description",
@@ -19,6 +19,7 @@ def test_bug_needs_description_and_four_details():
         "where in the game",
         "platform",
         "game version",
+        "mods",
     ]
     assert not draft.ready
     assert full_bug().ready

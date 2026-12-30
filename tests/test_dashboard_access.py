@@ -33,6 +33,7 @@ EXPECTED_COLUMNS = [
     "resolved_at",
     "has_screenshot",
     "location_group",
+    "used_mods",
 ]
 RAW_TABLES = [
     "reporters",

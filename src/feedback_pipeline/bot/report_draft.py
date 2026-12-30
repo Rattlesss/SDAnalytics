@@ -63,7 +63,7 @@ def draft_note() -> str:
     minutes = IDLE_TIMEOUT // 60
     return (
         "-# Submitting stores your Discord user ID with the report; "
-        f"see the [privacy policy](<{PRIVACY_URL}>).\n\n"
+        f"see the [privacy policy](<{PRIVACY_URL}>).\n"
         f"-# Your report is cancelled and deleted after {minutes} minutes of inactivity. "
         "Nothing, no report and no user info, is sent or stored until you press Submit."
     )
@@ -86,6 +86,8 @@ class DetailField:
     short: str  # used in "Still needed: ..."
     shown_for: frozenset[str]
     required_for: frozenset[str] = frozenset()
+    prefix: str = ""  # put before the answer in the one-line summary ("Mods: No")
+    unlisted: bool = True  # offer "Other / not listed"; a yes/no question has no such answer
 
 
 # The dropdowns on the Details page, in the order they are asked.
@@ -106,6 +108,16 @@ DETAILS: tuple[DetailField, ...] = (
     ),
     DetailField(
         "versions", "version_id", "Which game version?", "game version", frozenset({BUG}), frozenset({BUG})
+    ),
+    DetailField(
+        "used_mods",
+        "used_mods",
+        "Have you ever used mods?",
+        "mods",
+        frozenset({BUG}),
+        frozenset({BUG}),
+        prefix="Mods: ",
+        unlisted=False,
     ),
 )
 
@@ -159,6 +171,8 @@ class ReportDraft:
         # can't smuggle bug-only answers into a suggestion.
         shown = {f.column for f in self.details()} | {LOCATION.column}
         ids: dict[str, Any] = {c: v for c, v in self.answers.items() if c in shown}
+        if ids.get("used_mods") is not None:
+            ids["used_mods"] = bool(ids["used_mods"])  # stored as 1 or 0 in the draft, like the other answers
         if self.kind == SUGGESTION:
             return repo.NewReport(
                 title=self.title or "", description=self.description or "", kind=SUGGESTION, **ids
@@ -178,12 +192,12 @@ class ReportDraft:
         self.__dict__.update(ReportDraft().__dict__)
 
 
-def dropdown_choices(options: list[repo.Option]) -> list[tuple[str, str]]:
+def dropdown_choices(options: list[repo.Option], unlisted: bool = True) -> list[tuple[str, str]]:
     """[(label, value)] for one dropdown: the names as stored, the ids as values, plus
     "Other / not listed" unless the list already has its own "Other". The database tests
     keep every list under Discord's 25-choice limit."""
-    choices = [(o.name, str(o.id)) for o in options]
-    if not any(o.name.strip().lower() == "other" for o in options):
+    choices = [(o.name + ("" if o.supported else " [Unsupported]"), str(o.id)) for o in options]
+    if unlisted and not any(o.name.strip().lower() == "other" for o in options):
         choices.append((UNLISTED_LABEL, UNLISTED))
     return choices
 

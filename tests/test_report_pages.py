@@ -50,9 +50,9 @@ def test_the_checklist_has_no_dropdowns_on_it():
 
 
 def test_the_checklist_summarizes_what_was_picked_in_plain_words():
-    panel = _panel(bug_type_id=1, system_id=2, platform_id=1, version_id=1, location_id=4)
+    panel = _panel(bug_type_id=1, system_id=2, platform_id=1, version_id=1, used_mods=0, location_id=4)
     text = _text(panel)
-    assert "✅ **Details**\nCrash or freeze · System 1 · Linux · 0.8.0c" in text
+    assert "✅ **Details**\nCrash or freeze · System 1 · Windows · 0.8.0c · Mods: No" in text
     place = make_ref().get("locations", 4).name
     assert f"✅ **Location** (optional)\n{place}" in text
     assert {"Edit details", "Change place"} <= set(buttons(panel))
@@ -82,6 +82,7 @@ async def test_choose_details_opens_the_details_page_and_back_returns():
         "Where in the game?",
         "What are you playing on?",
         "Which game version?",
+        "Have you ever used mods?",
     ]
     await _press(panel, "Back to report")
     assert panel.page == "report" and selects(panel) == []
@@ -113,7 +114,7 @@ async def test_a_suggestion_only_asks_where_in_the_game():
 
 
 async def test_the_back_button_is_the_main_one_once_the_required_parts_are_done():
-    panel = _panel(bug_type_id=1, system_id=1, platform_id=1, version_id=1)
+    panel = _panel(bug_type_id=1, system_id=1, platform_id=1, version_id=1, used_mods=1)
     await _press(panel, "Edit details")
     assert buttons(panel)["Back to report"].style == discord.ButtonStyle.success
     panel.timer.cancel()
@@ -122,7 +123,7 @@ async def test_the_back_button_is_the_main_one_once_the_required_parts_are_done(
 async def test_an_unfinished_details_page_says_what_is_still_needed():
     panel = _panel(bug_type_id=1)
     await _press(panel, "Edit details")
-    assert "Still needed: where in the game, platform, game version." in _text(panel)
+    assert "Still needed: where in the game, platform, game version, mods." in _text(panel)
     panel.timer.cancel()
 
 
@@ -246,3 +247,23 @@ async def test_cancel_works_from_a_page_below_the_checklist():
     await _press(panel, "Choose details")
     await buttons(panel)["Cancel"].callback(FakeInteraction())
     assert panel.state == "cancelled"
+
+
+async def test_the_mods_question_is_a_plain_yes_or_no_with_no_other_choice_and_no_support_callout():
+    panel = _panel()
+    await _press(panel, "Choose details")
+    mods = selects(panel)[4]
+    assert [o.label for o in mods.options] == ["Yes", "No"]
+    await _pick(panel, 4, "0")  # "No" is a real answer, not "nothing picked"
+    assert panel.draft.answers == {"used_mods": 0}
+    assert _defaults(selects(panel)[4]) == ["No"]
+    assert "mod" not in _text(panel).lower().replace("mods: no", "").replace("still needed", "")
+    panel.timer.cancel()
+
+
+async def test_unsupported_platforms_are_marked_in_the_dropdown_only():
+    panel = _panel()
+    await _press(panel, "Choose details")
+    labels = [o.label for o in selects(panel)[2].options]
+    assert labels == ["Windows", "Linux [Unsupported]", "Other"]
+    panel.timer.cancel()

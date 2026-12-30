@@ -30,7 +30,7 @@ def test_the_links_point_at_the_public_repo_on_main():
 def test_the_checklist_note_follows_the_idle_timeout(monkeypatch):
     assert rd.draft_note() == (
         "-# Submitting stores your Discord user ID with the report; "
-        f"see the [privacy policy](<{rd.PRIVACY_URL}>).\n\n"
+        f"see the [privacy policy](<{rd.PRIVACY_URL}>).\n"
         "-# Your report is cancelled and deleted after 15 minutes of inactivity. "
         "Nothing, no report and no user info, is sent or stored until you press Submit."
     )
@@ -90,7 +90,14 @@ def test_a_bug_report_carries_every_field():
         steps_to_reproduce="1. drive",
         expected_behavior="it stays",
         actual_behavior="it explodes",
+        used_mods=True,
     )
+
+
+def test_a_no_to_mods_is_saved_as_false_not_as_nothing():
+    draft = full_bug()
+    draft.answers["used_mods"] = 0
+    assert draft.to_report().used_mods is False
 
 
 def test_a_suggestion_carries_only_what_applies_to_it():
