@@ -201,8 +201,12 @@ def render_checklist_page(panel: ReportPanel) -> None:
     if d.described:
         summary = f"{done} **{clip(d.title or "", 80)}**\n{clip(d.description or "", 180)}"
     else:
-        what = "what went wrong and how to make it happen" if is_bug else "your idea and why it would help"
-        summary = f"{todo} **Describe it** {REQUIRED_TAG}\nA title, and {what}."
+        what = (
+            "A title, what went wrong, and how to reproduce it."
+            if is_bug
+            else "A title, your idea, and why it would help."
+        )
+        summary = f"{todo} **Describe it** {REQUIRED_TAG}\n{what}"
     container.add_item(
         discord.ui.Section(
             discord.ui.TextDisplay(summary),

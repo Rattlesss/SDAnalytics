@@ -306,3 +306,8 @@ def test_required_parts_wear_a_tag_until_they_are_done_and_the_still_needed_line
     assert "(required)" not in _text(done) and "highly encouraged" in _text(done)
     for p in (panel, done):
         p.timer.cancel()
+
+
+def test_describe_it_says_what_to_write_for_each_kind():
+    assert "A title, what went wrong, and how to reproduce it." in _text(_panel())
+    assert "A title, your idea, and why it would help." in _text(_panel("suggestion"))
