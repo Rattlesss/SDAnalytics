@@ -190,7 +190,7 @@ class ReportPanel(discord.ui.LayoutView):
         container.add_item(discord.ui.TextDisplay(f"{mark} **Details**"))
         for detail in d.details():
             options = getattr(self.bot.ref, detail.ref_kind)
-            pages = option_pages(options)
+            pages = option_pages(options, detail.hidden)
             current = d.answers.get(detail.column, ...)  # ... = not answered
             current_value = UNLISTED if current is None else (str(current) if current is not ... else None)
             for page in pages:
