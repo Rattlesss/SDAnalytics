@@ -76,6 +76,7 @@ def test_the_about_card_says_what_it_is_in_the_projects_words():
     assert ABOUT.startswith("## SDAnalytics\nSDAnalytics is SurrounDead's bug and suggestion tracker.")
     for phrase in (
         "replaces the old report threads",
+        "but there's only so much a thread can do. With this new bot",
         "An internal dashboard is also made using this data",
         "nobody but moderators and staff can see what you wrote",
         "removed shortly after the report is closed",
