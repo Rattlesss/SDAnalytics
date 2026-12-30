@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from .report_panel import ReportPanel
 
 PAGE_REPORT, PAGE_DETAILS, PAGE_LOCATION = "report", "details", "location"
+# A code pill is the one way Discord text can stand out like a tag; it goes away once the part is done.
+REQUIRED_TAG = "`required`"
 OPTIONAL_HINT = (
     "-# The grey optional sections aren't required, but more detail is highly encouraged. "
     "It helps us reproduce the bug!"
@@ -200,7 +202,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
         summary = f"{done} **{clip(d.title or "", 80)}**\n{clip(d.description or "", 180)}"
     else:
         what = "what went wrong and how to make it happen" if is_bug else "your idea and why it would help"
-        summary = f"{todo} **Describe it**\nA title, and {what}."
+        summary = f"{todo} **Describe it** {REQUIRED_TAG}\nA title, and {what}."
     container.add_item(
         discord.ui.Section(
             discord.ui.TextDisplay(summary),
@@ -248,7 +250,10 @@ def render_checklist_page(panel: ReportPanel) -> None:
     )
     container.add_item(
         discord.ui.Section(
-            discord.ui.TextDisplay(f"{mark} **Details**\n{clip(summary, 150) if summary else what}"),
+            discord.ui.TextDisplay(
+                f"{mark} **Details**{' ' + REQUIRED_TAG if is_bug and not d.details_done() else ''}\n"
+                f"{clip(summary, 150) if summary else what}"
+            ),
             accessory=panel._button(
                 "Edit details" if summary else "Choose details",
                 panel._open_page(PAGE_DETAILS),
@@ -300,13 +305,8 @@ def render_checklist_page(panel: ReportPanel) -> None:
     if panel.notice:
         container.add_item(discord.ui.TextDisplay(f"⚠️ {panel.notice}"))
     container.add_item(discord.ui.Separator())
-    hints = []
-    if not d.ready:
-        hints.append(f"-# Required before you can submit: {', '.join(d.missing())}.")
     if is_bug:
-        hints.append(OPTIONAL_HINT)
-    if hints:
-        container.add_item(discord.ui.TextDisplay("\n".join(hints)))
+        container.add_item(discord.ui.TextDisplay(OPTIONAL_HINT))
     container.add_item(discord.ui.TextDisplay(draft_note()))
     panel.add_item(container)
 
