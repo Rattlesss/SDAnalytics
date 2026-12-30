@@ -9,6 +9,7 @@ import discord
 import pytest
 from discord import app_commands
 
+from fakes import card_text
 from feedback_pipeline.bot import maintenance as mt
 from feedback_pipeline.bot import report_panel as rp
 from feedback_pipeline.bot import repository as repo
@@ -196,8 +197,7 @@ async def test_backfill_card_for_a_suggestion_with_a_screenshot_link(bot, aconn)
     await repo.add_attachment(aconn, report_id, 77, 88, "bug.png", "image/png", 10)
     channel = _TextChannel(channel_id=61)
     assert await bot.backfill(channel) == (1, 0)
-    fields = {f.name: f.value for f in channel.sent[0]["embed"].fields}
-    assert fields["Screenshot"].endswith("/channels/1/77/88)")
+    assert "(https://discord.com/channels/1/77/88)" in card_text(channel.sent[0]["view"])
 
 
 async def test_backfill_skips_a_card_posted_in_the_meantime(bot, aconn):
@@ -246,7 +246,7 @@ async def test_report_channel_is_looked_up_and_missing_one_is_none(bot, aconn):
 
 async def test_reference_data_reloads_from_the_database(bot):
     await bot.reload_reference_data()
-    assert len(bot.ref.systems) == 14
+    assert len(bot.ref.systems) == 11
 
 
 async def test_failed_refresh_keeps_the_old_reference_data(bot, monkeypatch):

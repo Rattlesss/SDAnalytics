@@ -103,18 +103,26 @@ def full_bug() -> rd.ReportDraft:
         title="Car explodes",
         description="It explodes",
         steps="1. drive",
-        answers={"bug_type_id": 1, "system_id": 2, "platform_id": 3, "version_id": 4},
+        answers={"bug_type_id": 1, "system_id": 2, "platform_id": 3, "version_id": 4, "used_mods": 1},
     )
 
 
 def make_ref(locations=25):
+    places = [
+        repo.Option(i, f"{chr(65 + i % 26)} town {i}", ("civilian", "military", "survivor")[i % 3])
+        for i in range(1, locations + 1)
+    ]
     return repo.ReferenceData(
-        bug_types=options(["crash", "ui", "other"]),
-        systems=options([f"system {i}" for i in range(14)]),
-        platforms=options(["windows", "linux", "other"]),
-        versions=options(["0.8.0b", "0.8.0"]),
-        locations=options(sorted(f"{chr(65 + i % 26)} town {i}" for i in range(locations))),
+        bug_types=options(["Crash or freeze", "Visual glitch", "Other"]),
+        systems=options([f"System {i}" for i in range(14)]),
+        platforms=[repo.Option(1, "Windows"), repo.Option(2, "Linux", None, False), repo.Option(3, "Other")],
+        versions=options(["0.8.0c", "0.8.0b"]),
+        locations=repo.sorted_options(places),
     )
+
+
+def selects(panel):
+    return [i for i in panel.walk_children() if isinstance(i, discord.ui.Select)]
 
 
 def png_bytes(size=(8, 8), color="red") -> bytes:
@@ -135,3 +143,28 @@ class FakeUpload:
 
 def buttons(panel):
     return {i.label: i for i in panel.walk_children() if isinstance(i, discord.ui.Button)}
+
+
+def card_text(view: discord.ui.LayoutView) -> str:
+    """Every line of text on a staff card, as one string."""
+    return "\n".join(i.content for i in view.walk_children() if isinstance(i, discord.ui.TextDisplay))
+
+
+def card_images(view: discord.ui.LayoutView) -> list[str]:
+    """The addresses of the pictures shown on a staff card (full-size or thumbnail)."""
+    found = []
+    for item in view.walk_children():
+        if isinstance(item, discord.ui.MediaGallery):
+            found += [str(i.media.url) for i in item.items]
+        elif isinstance(item, discord.ui.Thumbnail):
+            found.append(str(item.media.url))
+    return found
+
+
+def card_buttons(view: discord.ui.LayoutView) -> list[str]:
+    """The ids of the buttons on a staff card."""
+    return [
+        item.custom_id
+        for item in view.walk_children()
+        if isinstance(item, discord.ui.Button | discord.ui.DynamicItem) and item.custom_id
+    ]

@@ -15,6 +15,8 @@ from psycopg import AsyncConnection
 class Option:
     id: int
     name: str
+    group: str | None = None  # only places have one: civilian, military or survivor
+    supported: bool = True  # only platforms can be unsupported (still selectable, marked on the form)
 
 
 @dataclass
@@ -27,6 +29,8 @@ class ReferenceData:
     locations: list[Option] = field(default_factory=list)
     platforms: list[Option] = field(default_factory=list)
     versions: list[Option] = field(default_factory=list)
+    # A fixed yes/no question, not a table. The ids 1 and 0 are what the form stores.
+    used_mods: list[Option] = field(default_factory=lambda: [Option(1, "Yes"), Option(0, "No")])
 
     def get(self, kind: str, option_id: int) -> Option | None:
         return next((o for o in getattr(self, kind) if o.id == option_id), None)
@@ -34,22 +38,31 @@ class ReferenceData:
 
 async def _options(conn: AsyncConnection, sql: str) -> list[Option]:
     rows = await (await conn.execute(sql)).fetchall()
-    return [Option(r[0], r[1]) for r in rows]
+    return [Option(*r) for r in rows]
+
+
+def sorted_options(options: list[Option]) -> list[Option]:
+    """A to Z ignoring capitals, with "Other" always last."""
+    return sorted(options, key=lambda o: (o.name.lower() == "other", o.name.lower()))
 
 
 async def load_reference_data(conn: AsyncConnection) -> ReferenceData:
+    """What the form offers: only choices that are still `active`, in the order people read them."""
+
     return ReferenceData(
-        bug_types=await _options(conn, "SELECT id, name FROM bug_types ORDER BY id"),
-        systems=await _options(conn, "SELECT id, name FROM systems WHERE retired_in IS NULL ORDER BY name"),
-        locations=await _options(
-            conn, "SELECT id, name FROM locations WHERE retired_in IS NULL ORDER BY name"
+        bug_types=sorted_options(await _options(conn, "SELECT id, name FROM bug_types WHERE active")),
+        systems=sorted_options(await _options(conn, "SELECT id, name FROM systems WHERE active")),
+        locations=sorted_options(
+            await _options(conn, "SELECT id, name, category FROM locations WHERE active")
         ),
-        # Unsupported platforms are still selectable; the dashboard can filter them.
-        platforms=await _options(conn, "SELECT id, name FROM platforms ORDER BY id"),
-        # Newest supported version first.
+        platforms=await _options(
+            conn,
+            "SELECT id, name, NULL, supported FROM platforms WHERE active ORDER BY position, id",
+        ),
+        # Newest version first: that is the one most reports are about.
         versions=await _options(
             conn,
-            "SELECT id, label FROM versions WHERE supported ORDER BY released_on DESC NULLS LAST, id DESC",
+            "SELECT id, label FROM versions WHERE active ORDER BY released_on DESC NULLS LAST, id DESC",
         ),
     )
 
@@ -111,6 +124,26 @@ async def forget_reporter(conn: AsyncConnection, discord_uid: int) -> int | None
     return row[0] if row and row[1] else None
 
 
+async def daily_limit_until(
+    conn: AsyncConnection, discord_uid: int, limit: int, window_hours: int
+) -> datetime | None:
+    """When this person may send again, or None if they are under the limit.
+
+    Counts their saved reports (the link from a report to its reporter is already stored), so the limit
+    needs no extra data and survives a restart. The answer is when the `limit`-th newest report ages out.
+    """
+    row = await (
+        await conn.execute(
+            """SELECT r.created_at + make_interval(hours => %s)
+                 FROM reports r JOIN reporters p ON p.id = r.reporter_id
+                WHERE p.discord_uid = %s AND r.created_at > now() - make_interval(hours => %s)
+                ORDER BY r.created_at DESC OFFSET %s LIMIT 1""",
+            (window_hours, discord_uid, window_hours, limit - 1),
+        )
+    ).fetchone()
+    return row[0] if row else None
+
+
 @dataclass(frozen=True)
 class NewReport:
     """A bug report or a suggestion, ready to save. Suggestions leave the bug-only
@@ -127,6 +160,7 @@ class NewReport:
     steps_to_reproduce: str | None = None
     expected_behavior: str | None = None
     actual_behavior: str | None = None
+    used_mods: bool | None = None  # bugs only
 
 
 async def create_report(conn: AsyncConnection, discord_uid: int, report: NewReport) -> int:
@@ -137,8 +171,8 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
             """INSERT INTO reports (
                    kind, title, description, bug_type_id, system_id, location_id,
                    platform_id, version_id, steps_to_reproduce, expected_behavior,
-                   actual_behavior, reporter_id)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   actual_behavior, used_mods, reporter_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
                 report.kind,
@@ -152,6 +186,7 @@ async def create_report(conn: AsyncConnection, discord_uid: int, report: NewRepo
                 report.steps_to_reproduce,
                 report.expected_behavior,
                 report.actual_behavior,
+                report.used_mods,
                 reporter_id,
             ),
         )
@@ -250,6 +285,42 @@ async def has_report_card(conn: AsyncConnection, report_id: int, channel_id: int
 
 
 @dataclass(frozen=True)
+class Screenshot:
+    channel_id: int
+    message_id: int
+    filename: str
+
+
+@dataclass(frozen=True)
+class StoredCard:
+    report: NewReport
+    created_at: datetime
+    screenshot: Screenshot | None
+
+
+async def card_on_message(
+    conn: AsyncConnection, report_id: int, channel_id: int, message_id: int
+) -> StoredCard | None:
+    """The saved report behind a card, or None unless that exact message is that report's card."""
+    row = await (
+        await conn.execute(
+            """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
+                      r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
+                      r.actual_behavior, r.used_mods, r.created_at,
+                      a.discord_channel_id, a.discord_message_id, a.filename
+                 FROM report_cards c
+                 JOIN reports r ON r.id = c.report_id
+                 LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
+                WHERE c.report_id = %s AND c.channel_id = %s AND c.message_id = %s""",
+            (report_id, channel_id, message_id),
+        )
+    ).fetchone()
+    if row is None:
+        return None
+    return StoredCard(NewReport(*row[0:12]), row[12], Screenshot(*row[13:16]) if row[13] else None)
+
+
+@dataclass(frozen=True)
 class MissingCard:
     report_id: int
     report: NewReport
@@ -263,7 +334,8 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
         await conn.execute(
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
                       r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
-                      r.actual_behavior, r.id, r.created_at, a.discord_channel_id, a.discord_message_id
+                      r.actual_behavior, r.used_mods, r.id, r.created_at,
+                      a.discord_channel_id, a.discord_message_id
                  FROM reports r
                  LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
                 WHERE NOT EXISTS (SELECT 1 FROM report_cards c
@@ -272,7 +344,7 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
             (channel_id,),
         )
     ).fetchall()
-    return [MissingCard(r[11], NewReport(*r[0:11]), r[12], (r[13], r[14]) if r[13] else None) for r in rows]
+    return [MissingCard(r[12], NewReport(*r[0:12]), r[13], (r[14], r[15]) if r[14] else None) for r in rows]
 
 
 async def load_all_names(conn: AsyncConnection) -> ReferenceData:
@@ -280,7 +352,7 @@ async def load_all_names(conn: AsyncConnection) -> ReferenceData:
     return ReferenceData(
         bug_types=await _options(conn, "SELECT id, name FROM bug_types"),
         systems=await _options(conn, "SELECT id, name FROM systems"),
-        locations=await _options(conn, "SELECT id, name FROM locations"),
-        platforms=await _options(conn, "SELECT id, name FROM platforms"),
+        locations=await _options(conn, "SELECT id, name, category FROM locations"),
+        platforms=await _options(conn, "SELECT id, name, NULL, supported FROM platforms"),
         versions=await _options(conn, "SELECT id, label FROM versions"),
     )

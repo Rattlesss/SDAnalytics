@@ -46,13 +46,17 @@ skip_covered = true
 # mutmut runs the code from a copy in `mutants/`, so everything the tests read has to be copied too.
 source_paths = ["src/feedback_pipeline/"]
 only_mutate = [
+    "src/feedback_pipeline/bot/access.py",
     "src/feedback_pipeline/bot/announce.py",
+    "src/feedback_pipeline/bot/card_toggle.py",
     "src/feedback_pipeline/bot/changelog.py",
     "src/feedback_pipeline/bot/images.py",
     "src/feedback_pipeline/bot/literal.py",
     "src/feedback_pipeline/bot/maintenance.py",
     "src/feedback_pipeline/bot/privacy_commands.py",
     "src/feedback_pipeline/bot/report_draft.py",
+    "src/feedback_pipeline/bot/report_entry.py",
+    "src/feedback_pipeline/bot/staff.py",
     "src/feedback_pipeline/bot/validation.py",
 ]
 also_copy = [
@@ -86,5 +90,10 @@ pytest_add_cli_args_test_selection = [
     "tests/test_report_draft_text.py",
     "tests/test_report_forms.py",
     "tests/test_report_panel.py",
+    "tests/test_staff_card.py",
+    "tests/test_card_toggle.py",
+    "tests/test_report_entry.py",
+    "tests/test_access.py",
+    "tests/test_daily_limit.py",
     "tests/test_validation.py",
 ]

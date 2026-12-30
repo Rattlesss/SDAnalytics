@@ -14,7 +14,15 @@ import discord
 
 from .cards import clean_screenshot
 from .images import BadImage
-from .report_draft import EXPIRED, FORM_TIMEOUT
+from .report_draft import (
+    ACTUAL_MAX,
+    DESCRIPTION_MAX,
+    EXPECTED_MAX,
+    EXPIRED,
+    FORM_TIMEOUT,
+    STEPS_MAX,
+    TITLE_MAX,
+)
 from .validation import blank_to_none
 
 if TYPE_CHECKING:
@@ -73,42 +81,12 @@ def _text_field(
     return discord.ui.Label(text=label, description=description, component=text_input), text_input
 
 
-class BugDescriptionModal(_PanelModal):
-    def __init__(self, panel: ReportPanel):
-        super().__init__(panel, "Describe the bug")
-        d = panel.draft
-        fields = (
-            (
-                "title",
-                _text_field(
-                    "Title",
-                    "A short summary",
-                    default=d.title,
-                    max_length=200,
-                    paragraph=False,
-                    required=True,
-                ),
-            ),
-            (
-                "description",
-                _text_field("What happened?", None, default=d.description, max_length=4000, required=True),
-            ),
-            (
-                "steps",
-                _text_field(
-                    "Steps to reproduce",
-                    "Optional",
-                    default=d.steps,
-                    max_length=2000,
-                    placeholder="1. Go to...\n2. Do...\n3. See...",
-                ),
-            ),
-            (
-                "expected",
-                _text_field("What did you expect?", "Optional", default=d.expected, max_length=1000),
-            ),
-            ("actual", _text_field("What happened instead?", "Optional", default=d.actual, max_length=1000)),
-        )
+class _FieldsModal(_PanelModal):
+    """A form of text fields that each fill one part of the draft, under a short note."""
+
+    def __init__(self, panel: ReportPanel, title: str, note: str, fields):
+        super().__init__(panel, title)
+        self.add_item(discord.ui.TextDisplay(note))
         self.inputs: dict[str, discord.ui.TextInput] = {}
         for name, (label, text_input) in fields:
             self.add_item(label)
@@ -118,10 +96,88 @@ class BugDescriptionModal(_PanelModal):
         return "\n\n".join(i.value for i in self.inputs.values() if i.value and i.value.strip())
 
     async def apply(self, interaction: discord.Interaction) -> None:
-        d = self.panel.draft
         for name, text_input in self.inputs.items():
-            setattr(d, name, blank_to_none(text_input.value))
+            setattr(self.panel.draft, name, blank_to_none(text_input.value))
         await self.panel.refresh(interaction)
+
+
+class BugDescriptionModal(_FieldsModal):
+    """The two required parts. The optional ones have their own form, so neither needs scrolling."""
+
+    def __init__(self, panel: ReportPanel):
+        d = panel.draft
+        super().__init__(
+            panel,
+            "Describe the bug",
+            "### The basics\nKeep it short and clear. You can add steps and more detail afterward.",
+            (
+                (
+                    "title",
+                    _text_field(
+                        "Title",
+                        "A short summary",
+                        default=d.title,
+                        max_length=TITLE_MAX,
+                        paragraph=False,
+                        required=True,
+                    ),
+                ),
+                (
+                    "description",
+                    _text_field(
+                        "What happened?",
+                        "Say what went wrong",
+                        default=d.description,
+                        max_length=DESCRIPTION_MAX,
+                        required=True,
+                    ),
+                ),
+            ),
+        )
+
+
+class BugExtraModal(_FieldsModal):
+    """Everything that helps us reproduce it, none of it required."""
+
+    def __init__(self, panel: ReportPanel):
+        d = panel.draft
+        super().__init__(
+            panel,
+            "More detail (optional)",
+            "### Optional detail\nThe more exact you are, the faster it gets fixed. Skip anything you like.",
+            (
+                (
+                    "steps",
+                    _text_field(
+                        "Steps to reproduce",
+                        None,
+                        default=d.steps,
+                        max_length=STEPS_MAX,
+                        placeholder="1. Go to...\n2. Do...\n3. See...",
+                    ),
+                ),
+                (
+                    "expected",
+                    _text_field(
+                        "What did you expect?",
+                        None,
+                        default=d.expected,
+                        max_length=EXPECTED_MAX,
+                        placeholder="What should have happened",
+                    ),
+                ),
+                (
+                    "actual",
+                    _text_field(
+                        "What happened instead?",
+                        None,
+                        default=d.actual,
+                        max_length=ACTUAL_MAX,
+                        placeholder="What actually happened",
+                    ),
+                ),
+            ),
+        )
 
 
 class SuggestionDescriptionModal(_PanelModal):
@@ -129,13 +185,13 @@ class SuggestionDescriptionModal(_PanelModal):
         super().__init__(panel, "Describe your idea")
         d = panel.draft
         title_label, self.title_input = _text_field(
-            "Title", "A short summary", default=d.title, max_length=200, paragraph=False, required=True
+            "Title", "A short summary", default=d.title, max_length=TITLE_MAX, paragraph=False, required=True
         )
         idea_label, self.idea_input = _text_field(
             "Your idea",
             "What should change, and why would it help?",
             default=d.description,
-            max_length=4000,
+            max_length=DESCRIPTION_MAX,
             required=True,
         )
         self.add_item(title_label)
@@ -157,7 +213,7 @@ class ScreenshotModal(_PanelModal):
         self.add_item(
             discord.ui.Label(
                 text="Screenshot",
-                description="One image up to 8 MB: PNG, JPEG, WebP, HEIC, AVIF, GIF or BMP.",
+                description="One image up to 8 MB: PNG, JPEG, WebP, HEIC, AVIF, GIF, or BMP.",
                 component=self.upload,
             )
         )

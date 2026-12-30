@@ -30,9 +30,9 @@ def test_the_links_point_at_the_public_repo_on_main():
 def test_the_checklist_note_follows_the_idle_timeout(monkeypatch):
     assert rd.draft_note() == (
         "-# Submitting stores your Discord user ID with the report; "
-        f"see the [privacy policy](<{rd.PRIVACY_URL}>).\n\n"
-        "-# Your report is cancelled and deleted after 15 minutes of inactivity. "
-        "Nothing, no report and no user info, is sent or stored until you press Submit."
+        f"see the [privacy policy](<{rd.PRIVACY_URL}>).\n"
+        "-# Your draft is deleted after 15 minutes of inactivity.\n"
+        "-# No data is permanently saved until you submit the form."
     )
     monkeypatch.setattr(rd, "IDLE_TIMEOUT", 600)
     assert "after 10 minutes of inactivity" in rd.draft_note()
@@ -42,7 +42,7 @@ def test_the_expired_message_follows_the_idle_timeout():
     assert rd.EXPIRED.startswith(f"This draft expired after {rd.IDLE_TIMEOUT // 60} minutes")
     assert rd.EXPIRED == (
         "This draft expired after 15 minutes without activity, so it was deleted. "
-        "Run **/report** to start again."
+        "Press a report button to start again."
     )
 
 
@@ -57,27 +57,6 @@ def test_clip_keeps_text_up_to_the_limit_and_cuts_one_over_with_an_ellipsis():
     assert rd.clip("abcde", 5) == "abcde"
     assert rd.clip("abcdef", 5) == "abcd…"
     assert len(rd.clip("x" * 100, 10)) == 10
-
-
-@pytest.mark.parametrize(
-    "labels, expected",
-    [
-        (["Apple", "Mango", "Zebra"], "A-Z"),
-        (["apple", "zebra"], "A-Z"),  # always capitals
-        (["Bob", "Alice"], "B-A"),  # first and last on the page, not sorted
-        (["Solo"], "S-S"),
-        (["Alpha", "Omega", "Zulu"], "A-Z"),  # first letters, not second
-        ([], ""),
-    ],
-)
-def test_a_dropdown_page_is_labeled_with_its_first_and_last_initial(labels, expected):
-    assert rd.page_range([(label, str(n)) for n, label in enumerate(labels)]) == expected
-
-
-def test_the_other_choice_is_left_out_of_the_page_label():
-    page = [("Apple", "1"), ("Zebra", "2"), (rd.UNLISTED_LABEL, rd.UNLISTED)]
-    assert rd.page_range(page) == "A-Z"
-    assert rd.page_range([(rd.UNLISTED_LABEL, rd.UNLISTED)]) == ""
 
 
 # --- what is still needed, and the report that comes out --------------------------------------------------
@@ -111,7 +90,14 @@ def test_a_bug_report_carries_every_field():
         steps_to_reproduce="1. drive",
         expected_behavior="it stays",
         actual_behavior="it explodes",
+        used_mods=True,
     )
+
+
+def test_a_no_to_mods_is_saved_as_false_not_as_nothing():
+    draft = full_bug()
+    draft.answers["used_mods"] = 0
+    assert draft.to_report().used_mods is False
 
 
 def test_a_suggestion_carries_only_what_applies_to_it():

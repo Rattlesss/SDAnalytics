@@ -32,6 +32,8 @@ EXPECTED_COLUMNS = [
     "updated_at",
     "resolved_at",
     "has_screenshot",
+    "location_group",
+    "used_mods",
 ]
 RAW_TABLES = [
     "reporters",
@@ -98,7 +100,7 @@ def test_view_shows_report_with_plain_names(db):
     (row,) = as_dashboard(
         db, f"SELECT bug_type, system, title, has_screenshot FROM {VIEW} WHERE id = %s", (report_id,)
     )
-    assert row == ("crash", "vehicles", "Car explodes", False)
+    assert row == ("Crash or freeze", "Vehicles", "Car explodes", False)
 
 
 def test_screenshot_flag_follows_the_attachment(db):

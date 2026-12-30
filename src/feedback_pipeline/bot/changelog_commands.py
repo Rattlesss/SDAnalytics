@@ -1,4 +1,4 @@
-"""/set-changelog-channel and /backfill-changelog (Manage Server only)."""
+"""/set-changelog-channel and /backfill-changelog (Ban Members only)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ UNREADABLE = (
 def register_changelog_commands(bot: FeedbackBot) -> None:
     @bot.tree.command(name="set-changelog-channel", description="Choose where release notes are posted")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.default_permissions(ban_members=True)
     @app_commands.describe(channel="The channel for release notes")
     async def set_changelog_channel(interaction: discord.Interaction, channel: discord.TextChannel) -> None:
         allowed = channel.permissions_for(channel.guild.me)
@@ -54,7 +54,7 @@ def register_changelog_commands(bot: FeedbackBot) -> None:
 
     @bot.tree.command(name="backfill-changelog", description="Post release notes the channel hasn't had yet")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.default_permissions(ban_members=True)
     @app_commands.describe(preview="List what would be posted without posting it")
     async def backfill_changelog(interaction: discord.Interaction, preview: bool = False) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)

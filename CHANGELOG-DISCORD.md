@@ -19,8 +19,25 @@ so edit this one and regenerate.
 >>> # Feedback Bot v0.7.11
 -# December 30, 2026 · pre-release
 
+## Added
+- `/post-report-panel channel:` posts About, Links, and `Report a bug` / `Suggest something` cards in a locked channel (`bot/report_entry.py`). Players report with the buttons; the bot does not change channel permissions.
+- Staff cards are a sectioned report with a short view and a `Full report` / `Collapse` button (`bot/staff.py`, `bot/card_toggle.py`, ids like `card:open:12`).
+- At most 5 reports per person in 24 hours (`DAILY_LIMIT`); people with Ban Members are exempt.
+- The report panel is three pages: checklist, `Details`, `Location` (`bot/report_pages.py`). The bug form is two pop-ups, and `Extra detail` is optional.
+- Migration `011_report_form_choices.sql`: an `active` flag on the five choice tables, `locations.category`, 43 places in three groups, version `0.8.0c`, proper-case names, and the new `What went wrong?` / `Where in the game?` lists.
+- Migration `012_platform_order_and_mods.sql`: `platforms.position` and `reports.used_mods`. `dashboard_reports` gains `location_group` and `used_mods`, still with no reporter columns.
+
+## Changed
+- Only `/my-data` and `/forget-me` are open to everyone. Every other command, including `/report`, needs Ban Members (`StaffTree` in `bot/access.py`).
+- Dropdowns are A to Z with `Other` last, versions newest first, and platforms Windows, Steam Deck, Linux, macOS, Other.
+- Form limits are shorter (title 100, description 1,500, steps 700, expected and actual 400). Database limits are unchanged.
+- Cards are sent with mentions turned off.
+
 ## Fixed
-- The staff card for a report with every field at its maximum length no longer exceeds Discord's 6,000-character embed limit, so it posts instead of failing. `report_embed` in `bot/staff.py` builds the fields first and gives the description the room that is left (at least 200 characters, at most 4,000), with a trailing `…` when it is shortened. Title, the other fields and the stored text are unchanged.
+- A report with every field at its maximum length posts instead of failing.
+
+## Removed
+- `bot/labels.py` and embed cards (`report_embed`).
 
 >>> # Feedback Bot v0.7.10
 -# December 30, 2026 · pre-release

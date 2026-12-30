@@ -37,7 +37,7 @@ _warned = False  # say a broken folder once, not on every draft
 # about 80 MB of the container's 256 MB.
 MAX_OPEN_DRAFTS = 10
 BUSY = "The bot is busy right now. Please try again in a few minutes."
-UPDATING = "The bot is installing an update. Please run `/report` again in a minute or two."
+UPDATING = "The bot is installing an update. Please press the button again in a minute or two."
 
 
 def is_draining() -> bool:

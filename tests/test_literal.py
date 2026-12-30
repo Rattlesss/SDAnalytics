@@ -2,10 +2,11 @@
 
 import pytest
 
+from fakes import card_text
 from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.literal import literal, literal_clip
 from feedback_pipeline.bot.privacy_commands import my_data_message
-from feedback_pipeline.bot.staff import report_embed
+from feedback_pipeline.bot.staff import report_card
 
 
 def test_a_masked_link_is_shown_as_text():
@@ -101,27 +102,25 @@ def test_the_card_shows_every_player_written_part_literally():
         expected_behavior=HOSTILE,
         actual_behavior=HOSTILE,
     )
-    embed = report_embed(7, report, repo.ReferenceData())
-    assert embed.title == f"Bug #7: {SAFE}"
-    assert embed.description == SAFE
-    assert [f.value for f in embed.fields if f.name in ("Steps to reproduce", "Expected", "Actual")] == [
-        SAFE
-    ] * 3
+    text = card_text(report_card(7, report, repo.ReferenceData()))
+    assert f"## {SAFE}" in text
+    for heading in ("Description", "Steps to reproduce", "Expected", "Actual"):
+        assert f"### {heading}\n{SAFE}" in text
+    assert "[trusted](" not in text  # no live masked link anywhere on the card
 
 
 def test_the_card_still_fits_discords_limits_after_escaping():
     nasty = "*" * 5000
-    embed = report_embed(
+    view = report_card(
         1, _report(title=nasty, description=nasty, steps_to_reproduce=nasty), repo.ReferenceData()
     )
-    assert len(embed.title) <= 256 and len(embed.description) <= 4096
-    assert all(len(f.value) <= 1024 for f in embed.fields)
-    assert not embed.title.endswith("\\") and not embed.description.endswith("\\")
+    assert view.content_length() <= 4000
+    assert not any(line.endswith("\\") for line in card_text(view).splitlines())
 
 
 def test_a_suggestion_card_is_escaped_too():
-    embed = report_embed(2, _report(kind="suggestion", title=HOSTILE), repo.ReferenceData())
-    assert embed.title == f"Suggestion #2: {SAFE}"
+    text = card_text(report_card(2, _report(kind="suggestion", title=HOSTILE), repo.ReferenceData()))
+    assert f"## {SAFE}" in text
 
 
 def test_my_data_shows_titles_literally():
