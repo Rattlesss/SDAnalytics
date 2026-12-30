@@ -31,7 +31,7 @@ test:
 # Mutation testing: change the code a little (flip a comparison, drop a line) and re-run the tests. A change
 # the tests don't notice is a gap in the tests. Needs the test database, like `make test`. About 30 seconds.
 #   make mutate                   every logic module (the list is in pyproject.toml)
-#   make mutate MODULE=changelog  just one: changelog, images, report_draft, announce, maintenance, validation
+#   make mutate MODULE=changelog  just one: changelog, images, literal, report_draft, announce, maintenance, validation
 MODULE ?=
 
 mutate:  ## find gaps in the tests (about 30 s); run before merging a logic change, MODULE=changelog for one

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from . import repository as repo
-from .report_draft import clip
+from .literal import literal_clip
 from .report_panel import notice_view
 
 if TYPE_CHECKING:
@@ -44,12 +44,16 @@ def done_message(unlinked: int | None) -> str:
     )
 
 
+def _title(title: str) -> str:
+    return literal_clip(" ".join(title.split()), 60)
+
+
 def my_data_message(reports: list[repo.MyReport]) -> str:
     if not reports:
         return NOTHING
     lines = [
         f"**{r.kind.capitalize()} #{r.report_id}** · {r.status.replace('_', ' ')} · "
-        f"{r.created_at:%B} {r.created_at.day}, {r.created_at.year} · {clip(r.title, 60)}"
+        f"{r.created_at:%B} {r.created_at.day}, {r.created_at.year} · {_title(r.title)}"
         for r in reports[:LIST_LIMIT]
     ]
     older = len(reports) - LIST_LIMIT

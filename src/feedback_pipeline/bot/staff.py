@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import discord
 
+from .literal import literal_clip
 from .repository import NewReport, ReferenceData
 
 BUG_COLOR = discord.Color.red()
@@ -15,9 +16,8 @@ SUGGESTION_COLOR = discord.Color.gold()
 
 
 def _clip(text: str | None, limit: int) -> str | None:
-    if not text:
-        return None
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    """Player text shown literally (see literal.py), cut to Discord's limit."""
+    return literal_clip(text, limit) if text else None
 
 
 def report_label(kind: str) -> str:
@@ -32,8 +32,9 @@ def report_embed(
         return opt.name if opt else "—"
 
     is_bug = report.kind != "suggestion"
+    prefix = f"{report_label(report.kind)} #{report_id}: "
     embed = discord.Embed(
-        title=_clip(f"{report_label(report.kind)} #{report_id}: {report.title}", 256),
+        title=f"{prefix}{_clip(report.title, 256 - len(prefix))}",
         description=_clip(report.description, 4000),
         color=BUG_COLOR if is_bug else SUGGESTION_COLOR,
     )
