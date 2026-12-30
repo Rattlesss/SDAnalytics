@@ -38,7 +38,7 @@ def test_every_module_has_a_selected_test_that_actually_uses_it():
 
 def test_the_copy_has_what_the_tests_need_to_find_the_package_and_the_real_files():
     # pytest.ini sets `pythonpath = src`; without it the copied tests can't import the code.
-    assert {"pytest.ini", "db/", "CHANGELOG.md"} <= set(CONFIG["also_copy"])
+    assert {"pytest.ini", "db/", "CHANGELOG-DISCORD.md"} <= set(CONFIG["also_copy"])
 
 
 def test_nothing_is_exempt_from_mutation():

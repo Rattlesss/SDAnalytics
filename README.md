@@ -17,7 +17,7 @@ Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Dock
   no reporter identity.
 - **Screenshots** in PNG, JPEG, WebP, AVIF, HEIC, GIF or BMP are re-saved as clean PNG or JPEG, which strips
   hidden metadata.
-- **Release notes:** when a new version starts, the bot posts that version's `CHANGELOG.md` entry to a
+- **Release notes:** when a new version starts, the bot posts that version's entry from `CHANGELOG-DISCORD.md` to a
   chosen channel. `/backfill-changelog` catches a new channel up.
 - **Manage Server commands:** `/set-report-channel`, `/backfill`, `/set-changelog-channel`,
   `/backfill-changelog`.
@@ -78,7 +78,7 @@ To run the bot, fill in the `DISCORD_*` values in `.env` and start
 
 
 ## Status
-Work in progress, maintained in spare time. Version history: [CHANGELOG.md](CHANGELOG.md). Planned:
+Work in progress, maintained in spare time. Version history: [CHANGELOG.md](CHANGELOG.md) (generated from `CHANGELOG-DISCORD.md`, the copy the bot posts; `make changelog` rebuilds it). Planned:
 a staff dashboard.
 
 

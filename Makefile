@@ -4,7 +4,7 @@
 
 BIN := $(if $(wildcard .venv/bin),.venv/bin/,)
 
-.PHONY: fmt lint types security test mutate check
+.PHONY: fmt lint types security test mutate check changelog
 
 fmt:  ## rewrite files into the project style
 	$(BIN)black src tests
@@ -40,5 +40,8 @@ mutate:  ## find gaps in the tests (about 30 s); run before merging a logic chan
 	@echo "--- survivors: each needs a test, or a reason it cannot matter (see AGENTS.md) ---"
 	@for name in $$($(BIN)mutmut results 2>/dev/null | grep survived | cut -d: -f1); do \
 		echo "$$name"; $(BIN)mutmut show $$name 2>/dev/null | grep -E '^[-+]( |[^-+])'; done; true
+
+changelog:  ## regenerate CHANGELOG.md (GitHub) from CHANGELOG-DISCORD.md (the file the bot reads)
+	PYTHONPATH=src $(BIN)python -m feedback_pipeline.changelog_md
 
 check: lint types security test  ## everything except mutate

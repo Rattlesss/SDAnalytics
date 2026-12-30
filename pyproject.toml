@@ -58,7 +58,7 @@ also_copy = [
     "pytest.ini",  # sets `pythonpath = src`, so the copied tests find the copied code
     "db/",  # the real migrations, which the database tests apply
     "deploy/",
-    "CHANGELOG.md",
+    "CHANGELOG-DISCORD.md",
     "PRIVACY.md",
     "DEPLOY.md",
     "AGENTS.md",
