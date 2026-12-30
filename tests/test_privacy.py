@@ -11,8 +11,6 @@ import ast
 import re
 from pathlib import Path
 
-from feedback_pipeline.bot import report_draft as rd
-
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "feedback_pipeline"
 
@@ -93,13 +91,6 @@ def test_database_purge_defaults_match_the_promise(db):
     assert "'7 days'" in args and "'180 days'" in args
 
 
-def test_bot_notice_states_the_same_numbers(monkeypatch):
-    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
-    notice = rd.privacy_notice()
-    for number in ("7 days", "180 days", "14 days"):
-        assert number in notice
-
-
 def test_privacy_page_states_the_same_numbers_and_contact():
     page = (ROOT / "PRIVACY.md").read_text()
     for number in ("7 days", "180 days", "14 days"):
@@ -107,12 +98,9 @@ def test_privacy_page_states_the_same_numbers_and_contact():
     assert "hello@rattles.dev" in page
 
 
-def test_notice_and_page_both_point_to_the_self_service_commands(monkeypatch):
-    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
-    notice = rd.privacy_notice()
+def test_privacy_page_points_to_the_self_service_commands():
     page = (ROOT / "PRIVACY.md").read_text()
     for command in ("/forget-me", "/my-data"):
-        assert command in notice
         assert f"`{command}`" in page
     assert "is planned" not in page and "A command to do this yourself" not in page
 
@@ -133,12 +121,10 @@ def test_env_file_is_gitignored():
 # --- the purposes are stated the same way everywhere ------------------------------------
 
 
-def test_bot_notice_and_privacy_page_name_the_same_purposes(monkeypatch):
-    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
-    notice = rd.privacy_notice().lower()
+def test_privacy_page_names_the_purposes():
     page = (ROOT / "PRIVACY.md").read_text().lower()
     for purpose in ("follow up", "misuse"):
-        assert purpose in notice and purpose in page
+        assert purpose in page
 
 
 def test_privacy_page_promises_ids_stay_off_cards_and_dashboard():

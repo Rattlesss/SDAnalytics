@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import math
-import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -35,17 +34,26 @@ REPLACED = "This panel was replaced by a newer one. Use the latest **/report** m
 CANCELLED = "Report cancelled. Nothing was saved."
 
 
-def privacy_notice() -> str:
-    """Shown before anything is submitted (GDPR: say what's collected, why, how long)."""
-    email = os.environ.get("PRIVACY_CONTACT_EMAIL", "").strip()
-    contact = f"email {email}" if email else "ask a staff member"
+REPO_URL = "https://github.com/Rattlesss/SDAnalytics/blob/main"
+PRIVACY_URL = f"{REPO_URL}/PRIVACY.md"  # shown as a masked link so the long URL stays hidden
+LICENSE_URL = f"{REPO_URL}/LICENSE-ADDENDUM.md"
+
+
+def start_subtext() -> str:
+    """Small print on the first screen; the full privacy details live in PRIVACY.md."""
     return (
-        "Nothing is saved until you press Submit. Then your Discord user ID is stored with "
-        "the report so staff can follow up and deal with misuse of the bot, and deleted "
-        "automatically 7 days after the report "
-        "is closed (or after 180 days without a new report); backup copies go within a further "
-        "14 days. Screenshots are stripped of hidden data such as location. See what is stored "
-        f"with /my-data, and delete your ID at any time with /forget-me (or {contact})."
+        f"-# Refer to our [privacy policy](<{PRIVACY_URL}>) for how your data is handled.\n\n"
+        "-# Use of the bot means you agree to the terms of the privacy policy and "
+        f"[licensing rules](<{LICENSE_URL}>)."
+    )
+
+
+def draft_note() -> str:
+    """Small print on the form: built from IDLE_TIMEOUT so the text matches the timer."""
+    minutes = IDLE_TIMEOUT // 60
+    return (
+        f"-# Your report is cancelled and deleted after {minutes} minutes of inactivity. "
+        "Nothing, no report and no user info, is sent or stored until you press Submit."
     )
 
 

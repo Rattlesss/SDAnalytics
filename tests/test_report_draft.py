@@ -96,8 +96,3 @@ async def test_idle_timer_can_be_cancelled():
     timer.cancel()
     await asyncio.sleep(0.04)
     assert fired == []
-
-
-async def test_privacy_notice_without_an_email_points_to_staff(monkeypatch):
-    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
-    assert "ask a staff member" in rd.privacy_notice()

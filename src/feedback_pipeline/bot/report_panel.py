@@ -37,9 +37,10 @@ from .report_draft import (
     IdleTimer,
     ReportDraft,
     clip,
+    draft_note,
     option_pages,
     page_range,
-    privacy_notice,
+    start_subtext,
 )
 from .report_forms import BugDescriptionModal, ScreenshotModal, SuggestionDescriptionModal
 from .staff import report_label
@@ -146,7 +147,7 @@ class ReportPanel(discord.ui.LayoutView):
                     ),
                 ),
                 discord.ui.Separator(),
-                discord.ui.TextDisplay(f"-# {privacy_notice()}"),
+                discord.ui.TextDisplay(start_subtext()),
             )
         )
         self.add_item(discord.ui.ActionRow(self._button("Cancel", self._cancel, discord.ButtonStyle.danger)))
@@ -237,7 +238,7 @@ class ReportPanel(discord.ui.LayoutView):
         container.add_item(discord.ui.Separator())
         if not d.ready:
             container.add_item(discord.ui.TextDisplay(f"-# Still needed: {', '.join(d.missing())}."))
-        container.add_item(discord.ui.TextDisplay(f"-# {privacy_notice()}"))
+        container.add_item(discord.ui.TextDisplay(draft_note()))
         self.add_item(container)
 
         self.add_item(

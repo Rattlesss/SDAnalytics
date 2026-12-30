@@ -13,6 +13,13 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.7.1
+-# December 29, 2026 · pre-release
+
+## Changed
+- The `/report` start screen (`report_panel.py`) swaps the long privacy paragraph for two lines of small text: a masked link to `PRIVACY.md`, and a note that using the bot means agreeing to the privacy policy and licensing rules (link to `LICENSE-ADDENDUM.md`). The link targets are the constants `PRIVACY_URL` and `LICENSE_URL` in `report_draft.py`.
+- The report form's privacy paragraph becomes a note that the draft is cancelled and deleted after `IDLE_TIMEOUT` (15 minutes) of inactivity, and that nothing is sent or stored until Submit. `privacy_notice()` is replaced by `start_subtext()` and `draft_note()`. Retention periods are unchanged.
+
 >>> # Feedback Bot v0.7.0
 -# December 29, 2026 · pre-release
 
