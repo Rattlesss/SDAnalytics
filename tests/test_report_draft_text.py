@@ -10,28 +10,30 @@ from fakes import full_bug
 from feedback_pipeline.bot import report_draft as rd
 from feedback_pipeline.bot import repository as repo
 
-NOTICE = (
-    "Nothing is saved until you press Submit. Then your Discord user ID is stored with the report so "
-    "staff can follow up and deal with misuse of the bot, and deleted automatically 7 days after the "
-    "report is closed (or after 180 days without a new report); backup copies go within a further 14 "
-    "days. Screenshots are stripped of hidden data such as location. See what is stored with /my-data, "
-    "and delete your ID at any time with /forget-me (or {contact})."
-)
+# --- the start-screen subtext and the checklist note ------------------------------------------------------
 
 
-# --- the privacy notice is a promise, so its words only change on purpose ---------------------------------
+def test_the_start_subtext_links_the_policy_and_the_license_in_two_paragraphs():
+    first, second = rd.start_subtext().split("\n\n")
+    assert first == f"-# Refer to our [privacy policy](<{rd.PRIVACY_URL}>) for how your data is handled."
+    assert second == (
+        f"-# Use of the bot means you agree to the terms of the privacy policy and "
+        f"[licensing rules](<{rd.LICENSE_URL}>)."
+    )
 
 
-def test_the_notice_with_a_contact_email(monkeypatch):
-    monkeypatch.setenv("PRIVACY_CONTACT_EMAIL", " help@example.org ")
-    assert rd.privacy_notice() == NOTICE.format(contact="email help@example.org")
+def test_the_links_point_at_the_public_repo_on_main():
+    assert rd.PRIVACY_URL == "https://github.com/Rattlesss/SDAnalytics/blob/main/PRIVACY.md"
+    assert rd.LICENSE_URL == "https://github.com/Rattlesss/SDAnalytics/blob/main/LICENSE-ADDENDUM.md"
 
 
-def test_the_notice_without_one_points_to_staff(monkeypatch):
-    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
-    assert rd.privacy_notice() == NOTICE.format(contact="ask a staff member")
-    monkeypatch.setenv("PRIVACY_CONTACT_EMAIL", "   ")
-    assert rd.privacy_notice() == NOTICE.format(contact="ask a staff member")
+def test_the_checklist_note_follows_the_idle_timeout(monkeypatch):
+    assert rd.draft_note() == (
+        "-# Your report is cancelled and deleted after 15 minutes of inactivity. "
+        "Nothing, no report and no user info, is sent or stored until you press Submit."
+    )
+    monkeypatch.setattr(rd, "IDLE_TIMEOUT", 600)
+    assert "after 10 minutes of inactivity" in rd.draft_note()
 
 
 # --- previews and dropdown labels -------------------------------------------------------------------------

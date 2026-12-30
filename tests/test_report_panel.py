@@ -34,11 +34,16 @@ async def test_worst_case_panel_fits_discord_limits():
     assert panel.content_length() <= 4000  # Discord: at most 4000 characters of text
 
 
-async def test_privacy_notice_is_on_the_first_screen(monkeypatch):
-    monkeypatch.setenv("PRIVACY_CONTACT_EMAIL", "privacy@example.org")
+async def test_the_first_screen_links_the_policy_and_the_checklist_states_the_timeout():
     panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1)
     text = str(panel.to_components())
-    assert "Nothing is saved until you press Submit" in text and "privacy@example.org" in text
+    assert rd.PRIVACY_URL in text and "agree to the terms" in text
+    assert "Nothing is saved" not in text and "/forget-me" not in text
+    panel.draft = rd.ReportDraft(kind="bug")
+    panel.render()
+    text = str(panel.to_components())
+    assert "15 minutes of inactivity" in text and "until you press Submit" in text
+    assert rd.PRIVACY_URL not in text
 
 
 async def test_submit_is_disabled_until_ready():
