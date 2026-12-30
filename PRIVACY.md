@@ -35,7 +35,7 @@ to the game about this bot: only the maintainer and moderation staff can help.
 When you press **Submit** in the report panel, it saves:
 - **Your Discord user ID.** A number, not your name. It is used so staff can follow up on your report if needed, and
   to deal with misuse of the bot (see "Why").
-- **What you wrote:** the title, description and any steps, plus the dropdown choices.
+- **What you wrote:** the title, description, and any steps, plus the dropdown choices.
 - **One screenshot, if you add one.** It is re-saved as a plain PNG or JPEG, which removes hidden data such as GPS
   location or the device it came from. **Screenshots can still show anything visible in the picture** (names, chat,
   server details), so please check before you add one. The same goes for anything you type: if you put your name

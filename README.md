@@ -15,7 +15,7 @@ Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Dock
   form, choose details from dropdowns, add one screenshot. Nothing is saved until **Submit**.
 - **Staff cards** go to a private report channel, never to the channel with the buttons, and carry
   no reporter identity.
-- **Screenshots** in PNG, JPEG, WebP, AVIF, HEIC, GIF or BMP are re-saved as clean PNG or JPEG, which strips
+- **Screenshots** in PNG, JPEG, WebP, AVIF, HEIC, GIF, or BMP are re-saved as clean PNG or JPEG, which strips
   hidden metadata.
 - **Release notes:** when a new version starts, the bot posts that version's entry from `CHANGELOG-DISCORD.md` to a
   chosen channel. `/backfill-changelog` catches a new channel up.

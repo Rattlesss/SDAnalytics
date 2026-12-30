@@ -6,7 +6,7 @@ import pytest
 
 from feedback_pipeline.bot.validation import MAX_IMAGE_BYTES, check_image
 
-NOT_AN_IMAGE = "Screenshots must be an image, such as PNG, JPEG, WebP, AVIF, HEIC or GIF."
+NOT_AN_IMAGE = "Screenshots must be an image, such as PNG, JPEG, WebP, AVIF, HEIC, or GIF."
 TOO_BIG = "Screenshots must be 8 MB or smaller."
 EMPTY = "That file looks empty."
 

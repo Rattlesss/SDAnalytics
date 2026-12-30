@@ -20,7 +20,7 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Added
-- Migration `011_report_form_choices.sql`: an `active` flag on `bug_types`, `systems`, `locations`, `platforms` and `versions` (the form offers active rows only; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). `dashboard_reports` gains `location_group`, still with no reporter columns.
+- Migration `011_report_form_choices.sql`: an `active` flag on `bug_types`, `systems`, `locations`, `platforms`, and `versions` (the form offers active rows only; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). `dashboard_reports` gains `location_group`, still with no reporter columns.
 - 18 new places in the game's own names, and version `0.8.0c`. `0.8` is retired.
 - Migration `012_platform_order_and_mods.sql`: `reports.used_mods` (yes or no, bugs only) and `platforms.position`. The form asks `Have you ever used mods?` (required for bugs), the full staff card shows `Mods`, and `dashboard_reports` gains `used_mods`.
 - The report panel is three pages in one message: a short checklist with a one-line summary, `Details` and `Location`, each with a back button (`bot/report_pages.py`). The `Location` page has one dropdown per group, says to pick one place, shows `You picked: <place>`, and has `Clear`.
@@ -40,7 +40,7 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Added
-- `/post-report-panel channel:` (Ban Members) posts one message of three cards in a channel: an About card (what SDAnalytics is, why, how it works, what is stored; `ABOUT`), a Links card (privacy policy, licensing rules, `/my-data` and `/forget-me`; `LINKS`) and a card with two buttons, `Report a bug` and `Suggest something` (`MAKE`). Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
+- `/post-report-panel channel:` (Ban Members) posts one message of three cards in a channel: an About card (what SDAnalytics is, why, how it works, what is stored; `ABOUT`), a Links card (privacy policy, licensing rules, `/my-data`, and `/forget-me`; `LINKS`) and a card with two buttons, `Report a bug` and `Suggest something` (`MAKE`). Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
 - The command checks that the bot can view and send in that channel, and says so if everyone can still send messages there. It does not change any channel permissions; lock the channel by turning off Send Messages for @everyone.
 
 - `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
@@ -55,7 +55,7 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Added
-- A staff card starts as a short view: title, `Type`, `System`, `Platform` and `Version` (just `System` for a suggestion), a one-line preview of the description (`PREVIEW_CLIP`, 200 characters) and the screenshot as a thumbnail.
+- A staff card starts as a short view: title, `Type`, `System`, `Platform`, and `Version` (just `System` for a suggestion), a one-line preview of the description (`PREVIEW_CLIP`, 200 characters) and the screenshot as a thumbnail.
 - A `Full report` button opens the whole report in place, and `Collapse` goes back. The button id holds the mode and the report (`card:open:12`), so it works after a restart. `CardToggle` in `bot/card_toggle.py` reads that one report back, never the reporter, and redraws the card. It is registered in `setup_hook`.
 - `repository.card_on_message` returns a report only when the clicked message is that report's card.
 
@@ -70,7 +70,7 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Changed
-- Staff cards are a sectioned report instead of an embed. `report_card` in `bot/staff.py` builds a layout with a title block (`🐞 Bug #5` or `💡 Suggestion #2`), then `Details`, `Description` (`Idea` for a suggestion), `Steps to reproduce`, `Expected`, `Actual` and `Screenshot`, each set apart by a separator, with a red or gold side stripe for bug or suggestion.
+- Staff cards are a sectioned report instead of an embed. `report_card` in `bot/staff.py` builds a layout with a title block (`🐞 Bug #5` or `💡 Suggestion #2`), then `Details`, `Description` (`Idea` for a suggestion), `Steps to reproduce`, `Expected`, `Actual`, and `Screenshot`, each set apart by a separator, with a red or gold side stripe for bug or suggestion.
 - Option names on a card are tidied like the dropdowns (`display_label`, display only). A part the player left empty shows `—`; nothing is stored in its place.
 - A card holds 4,000 characters of text in all. The form limits are trimmed to fit: description 1,500, steps to reproduce 700, expected and actual 400 each (title stays 100). The database limits are unchanged.
 - Cards are sent with mentions turned off. A card posted by `/backfill` shows when it was reported and links the original screenshot post.

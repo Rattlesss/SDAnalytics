@@ -243,7 +243,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
     summary = details_summary(panel)
     mark = done if d.details_done() else todo
     what = (
-        "What went wrong, where, platform, version and mods."
+        "What went wrong, where, platform, version, and mods."
         if is_bug
         else "Where in the game your idea fits (optional)."
     )

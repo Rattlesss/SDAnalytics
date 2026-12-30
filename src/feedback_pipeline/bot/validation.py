@@ -4,7 +4,7 @@ from __future__ import annotations
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024  # matches attachments.size_bytes CHECK
 _EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg"}
-_NOT_AN_IMAGE = "Screenshots must be an image, such as PNG, JPEG, WebP, AVIF, HEIC or GIF."
+_NOT_AN_IMAGE = "Screenshots must be an image, such as PNG, JPEG, WebP, AVIF, HEIC, or GIF."
 
 
 def check_image(content_type: str | None, size_bytes: int) -> str | None:

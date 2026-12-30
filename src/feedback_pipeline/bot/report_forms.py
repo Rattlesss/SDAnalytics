@@ -213,7 +213,7 @@ class ScreenshotModal(_PanelModal):
         self.add_item(
             discord.ui.Label(
                 text="Screenshot",
-                description="One image up to 8 MB: PNG, JPEG, WebP, HEIC, AVIF, GIF or BMP.",
+                description="One image up to 8 MB: PNG, JPEG, WebP, HEIC, AVIF, GIF, or BMP.",
                 component=self.upload,
             )
         )
