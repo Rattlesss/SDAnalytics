@@ -14,7 +14,7 @@ from discord import app_commands
 
 from . import repository as repo
 from .maintenance import BUSY, UPDATING, is_draining
-from .report_draft import BUG, LICENSE_URL, PRIVACY_URL, SUGGESTION
+from .report_draft import BUG, IDLE_TIMEOUT, LICENSE_URL, PRIVACY_URL, SUGGESTION
 from .report_panel import ReportPanel
 
 if TYPE_CHECKING:
@@ -23,32 +23,37 @@ if TYPE_CHECKING:
 ENTRY_TEMPLATE = r"report:start:(?P<kind>bug|suggestion)"
 NO_PINGS = discord.AllowedMentions.none()
 
-# Retention periods are deliberately not written here: they live in the privacy policy only.
+# Retention periods in days are deliberately not written here: they live in the privacy policy only.
+# The draft timeout is built from IDLE_TIMEOUT so the card can never disagree with the timer.
 ABOUT = (
     "## SDAnalytics\n"
     "SDAnalytics is SurrounDead's bug and suggestion tracker. It replaces the old report threads "
-    "with one guided form, so every report arrives complete and in the same format.\n"
+    "with one guided form, so every report arrives complete and in the same format.\n\n"
     "### Why it exists\n"
-    "Reports in threads were hard to search, compare or count. Here, each report is saved with its "
-    "type, game system, platform, version and location, plus optional steps to reproduce and a "
-    "screenshot. That lets the development team sort and filter reports, spot patterns across them, "
-    "and work out which problems affect the most players. A dashboard built on this data is planned.\n"
+    "Reports in threads were hard to search, compare or count. We've spent a lot of time and effort "
+    "trying to sort through them, but it gets to a point. With this new bot, each report is saved with "
+    "its type, game system, platform, version and location, plus optional steps to reproduce and a "
+    "screenshot. This standardized information lets the development team sort and filter reports, spot "
+    "patterns, and see what the community wants the most. An internal dashboard is also made using this "
+    "data, giving staff a quick and easy way to visualize y'all's needs.\n\n"
     "### How it works\n"
-    "Press a button, answer a few questions, and press **Submit**. Nothing is saved until you do. "
-    "Your report goes to a private staff channel, and it shows what you wrote but never who you are.\n"
+    "Answer a few questions, and press **Submit**. Nothing is saved until you submit your form. Your "
+    "report goes to a private staff channel, and nobody but moderators and staff can see what you wrote.\n\n"
     "### Your data\n"
-    "Your Discord ID is stored only so the report can be followed up, and it is removed after the "
-    "report is closed. The privacy policy has the details."
+    "Your Discord ID is stored only so the report can be followed up on if needed, and it is permanently "
+    "removed shortly after the report is closed. The privacy policy linked below includes any information "
+    "you may need. This bot aims to comply with GDPR and California privacy law."
 )
 LINKS = (
     "### Links & Information\n"
-    f"- [Privacy policy](<{PRIVACY_URL}>)\n"
-    f"- [Licensing rules](<{LICENSE_URL}>)\n"
+    f"- [Privacy page](<{PRIVACY_URL}>)\n"
+    f"- [Licensing](<{LICENSE_URL}>)\n"
     "- See or delete your Discord ID at any time with `/my-data` and `/forget-me`"
 )
 MAKE = (
     "### Make a report\n"
-    "Press a button below. What you write stays private to you until you press **Submit**."
+    "Press a button below. No data is permanently stored until you hit **Submit**. "
+    f"Drafts are deleted after {IDLE_TIMEOUT // 60} minutes of inactivity."
 )
 
 

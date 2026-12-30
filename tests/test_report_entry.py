@@ -12,7 +12,7 @@ from fakes import FakeBot, FakeInteraction, FakePool, card_buttons
 from feedback_pipeline.bot import maintenance as mt
 from feedback_pipeline.bot import report_panel as rp
 from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
-from feedback_pipeline.bot.report_draft import LICENSE_URL, PRIVACY_URL
+from feedback_pipeline.bot.report_draft import IDLE_TIMEOUT, LICENSE_URL, PRIVACY_URL
 from feedback_pipeline.bot.report_entry import (
     ABOUT,
     ENTRY_TEMPLATE,
@@ -76,18 +76,26 @@ def test_the_about_card_says_what_it_is_in_the_projects_words():
     assert ABOUT.startswith("## SDAnalytics\nSDAnalytics is SurrounDead's bug and suggestion tracker.")
     for phrase in (
         "replaces the old report threads",
-        "dashboard built on this data is planned",
-        "never who you are",
+        "An internal dashboard is also made using this data",
+        "nobody but moderators and staff can see what you wrote",
+        "removed shortly after the report is closed",
+        "aims to comply with GDPR and California privacy law",
     ):
         assert phrase in ABOUT
     assert "\\" not in ABOUT + LINKS + MAKE  # real line breaks, not typed backslashes
 
 
-def test_the_links_are_the_same_pages_the_report_panel_uses_and_do_not_unfurl():
-    assert f"[Privacy policy](<{PRIVACY_URL}>)" in LINKS
-    assert f"[Licensing rules](<{LICENSE_URL}>)" in LINKS
+def test_the_links_are_short_and_are_the_pages_the_report_panel_uses_and_do_not_unfurl():
+    assert f"- [Privacy page](<{PRIVACY_URL}>)\n" in LINKS
+    assert f"- [Licensing](<{LICENSE_URL}>)\n" in LINKS
     assert "`/my-data`" in LINKS and "`/forget-me`" in LINKS
-    assert "days" not in ABOUT + LINKS + MAKE  # retention numbers live in the policy only
+    assert "days" not in ABOUT + LINKS + MAKE  # retention periods live in the policy only
+
+
+def test_the_draft_timeout_on_the_card_is_the_real_one():
+    assert f"Drafts are deleted after {IDLE_TIMEOUT // 60} minutes of inactivity." in MAKE
+    assert "15 minutes" in MAKE  # and it is currently fifteen, as the panel itself says
+    assert "No data is permanently stored until you hit **Submit**." in MAKE
 
 
 def test_the_cards_have_their_own_colors_and_the_buttons_have_room_above_and_below():
