@@ -159,6 +159,17 @@ async def test_the_panel_is_tied_to_the_click_and_a_saved_screenshot_comes_with_
     third.messages[0][1]["view"].timer.cancel()
 
 
+async def test_a_panel_opened_by_a_moderator_is_marked_staff_and_one_opened_by_a_player_is_not():
+    bot = _Bot()
+    player, moderator = _Click(bot, 1), _Click(bot, 2)
+    moderator.user = SimpleNamespace(id=2, guild_permissions=discord.Permissions(ban_members=True))
+    await open_report_panel(bot, player, "bug")
+    await open_report_panel(bot, moderator, "bug")
+    assert bot.report_panels[1].is_staff is False and bot.report_panels[2].is_staff is True
+    for panel in bot.report_panels.values():
+        panel.timer.cancel()
+
+
 async def test_a_click_keeps_what_the_person_had_already_written():
     bot = _Bot()
     first = _Click(bot)

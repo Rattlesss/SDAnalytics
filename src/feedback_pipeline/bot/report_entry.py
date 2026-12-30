@@ -13,6 +13,7 @@ import discord
 from discord import app_commands
 
 from . import repository as repo
+from .access import is_staff
 from .maintenance import BUSY, UPDATING, is_draining
 from .report_draft import BUG, IDLE_TIMEOUT, LICENSE_URL, PRIVACY_URL, SUGGESTION
 from .report_panel import ReportPanel
@@ -73,6 +74,7 @@ async def open_report_panel(bot, interaction: discord.Interaction, kind: str | N
     previous = bot.report_panels.get(user_id)
     draft = previous.replace() if previous else None
     panel = ReportPanel(bot, user_id, draft)
+    panel.is_staff = is_staff(interaction.user)  # staff are not held to the daily limit
     if kind:
         panel.draft.kind = kind
         panel.render()

@@ -29,6 +29,8 @@ EXPECTED_MAX = 400
 ACTUAL_MAX = 400
 STALE_GRACE = 60 * 60  # old panels keep answering ("expired") for this long
 SUBMIT_COOLDOWN = 60  # seconds between submitted reports, per person
+DAILY_LIMIT = 5  # reports a person may send in any DAILY_WINDOW_HOURS (staff are exempt)
+DAILY_WINDOW_HOURS = 24
 
 UNLISTED = "unlisted"  # select value for "Other / not listed"
 UNLISTED_LABEL = "Other / not listed"

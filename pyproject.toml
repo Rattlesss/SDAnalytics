@@ -94,5 +94,6 @@ pytest_add_cli_args_test_selection = [
     "tests/test_card_toggle.py",
     "tests/test_report_entry.py",
     "tests/test_access.py",
+    "tests/test_daily_limit.py",
     "tests/test_validation.py",
 ]

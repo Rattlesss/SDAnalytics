@@ -25,6 +25,8 @@ so edit this one and regenerate.
 
 - `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
 
+- A person can send at most 5 reports in 24 hours (`DAILY_LIMIT`, `DAILY_WINDOW_HOURS` in `bot/report_draft.py`), on top of the one-a-minute wait. Pressing Submit over the limit shows when they can send again and keeps the draft. It counts saved reports through `repository.daily_limit_until`, so there is no new stored data and no migration. People with Ban Members are exempt (`is_staff` in `bot/access.py`).
+
 ## Changed
 - Only `/my-data` and `/forget-me` are open to everyone; players report with the buttons, and `/report` is for staff. Every other command needs the Ban Members permission (moderators and above), checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
 - `/report` and the buttons share one function, `open_report_panel`: the same one-draft-per-person rule, the 10-draft cap and the update wait apply to both.

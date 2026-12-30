@@ -16,6 +16,7 @@ import contextlib
 import io
 import logging
 import time
+from datetime import datetime
 
 import discord
 
@@ -24,6 +25,8 @@ from .cards import post_report_card
 from .report_draft import (
     BUG,
     CANCELLED,
+    DAILY_LIMIT,
+    DAILY_WINDOW_HOURS,
     EXPIRED,
     FORM_TIMEOUT,
     IDLE_TIMEOUT,
@@ -68,6 +71,7 @@ class ReportPanel(discord.ui.LayoutView):
         self.user_id = user_id
         self.draft = draft or ReportDraft()
         self.state = "active"  # active | expired | replaced | cancelled | submitted
+        self.is_staff = False  # set by whoever opens the panel; staff are not held to the daily limit
         self.notice: str | None = None  # one-off message shown in the panel (e.g. bad image)
         self.last_interaction: discord.Interaction | None = None
         self.timer = IdleTimer(self.expire)
@@ -316,6 +320,17 @@ class ReportPanel(discord.ui.LayoutView):
         self.draft.screenshot = None
         await self.refresh(interaction, attachments=[])
 
+    async def _daily_limit_reached(self) -> datetime | None:
+        """When they may send again if they are over the daily limit. A broken check never blocks a report."""
+        if self.is_staff:
+            return None
+        try:
+            async with self.bot.pool.connection() as conn:
+                return await repo.daily_limit_until(conn, self.user_id, DAILY_LIMIT, DAILY_WINDOW_HOURS)
+        except Exception:
+            log.exception("checking the daily report limit failed")
+            return None
+
     async def _submit(self, interaction: discord.Interaction) -> None:
         self.touch(interaction)
         if not self.draft.ready:
@@ -324,6 +339,14 @@ class ReportPanel(discord.ui.LayoutView):
         last = self.bot.last_submit.get(self.user_id)
         if last is not None and (wait := SUBMIT_COOLDOWN - (time.monotonic() - last)) > 0:
             self.notice = f"You can send another report in {wait:.0f} seconds. Your draft is kept."
+            await self.refresh(interaction)
+            return
+
+        if reopens_at := await self._daily_limit_reached():
+            self.notice = (
+                f"You've reached the limit of {DAILY_LIMIT} reports in {DAILY_WINDOW_HOURS} hours. "
+                f"You can send another <t:{int(reopens_at.timestamp())}:R>. Your draft is kept."
+            )
             await self.refresh(interaction)
             return
 

@@ -18,13 +18,18 @@ PUBLIC_COMMANDS = frozenset({"my-data", "forget-me"})
 NOT_STAFF = "Only staff can use this command."
 
 
+def is_staff(user: object) -> bool:
+    """Moderators and above: anyone with Ban Members (administrators and the owner have every permission)."""
+    permissions = getattr(user, "guild_permissions", None)
+    return permissions is not None and permissions.ban_members
+
+
 class StaffTree(app_commands.CommandTree):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         command = interaction.command
         if command is not None and command.qualified_name in PUBLIC_COMMANDS:
             return True
-        permissions = getattr(interaction.user, "guild_permissions", None)
-        if command is not None and permissions is not None and permissions.ban_members:
+        if command is not None and is_staff(interaction.user):
             return True
         await interaction.response.send_message(NOT_STAFF, ephemeral=True)
         return False

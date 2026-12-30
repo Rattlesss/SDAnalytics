@@ -111,6 +111,26 @@ async def forget_reporter(conn: AsyncConnection, discord_uid: int) -> int | None
     return row[0] if row and row[1] else None
 
 
+async def daily_limit_until(
+    conn: AsyncConnection, discord_uid: int, limit: int, window_hours: int
+) -> datetime | None:
+    """When this person may send again, or None if they are under the limit.
+
+    Counts their saved reports (the link from a report to its reporter is already stored), so the limit
+    needs no extra data and survives a restart. The answer is when the `limit`-th newest report ages out.
+    """
+    row = await (
+        await conn.execute(
+            """SELECT r.created_at + make_interval(hours => %s)
+                 FROM reports r JOIN reporters p ON p.id = r.reporter_id
+                WHERE p.discord_uid = %s AND r.created_at > now() - make_interval(hours => %s)
+                ORDER BY r.created_at DESC OFFSET %s LIMIT 1""",
+            (window_hours, discord_uid, window_hours, limit - 1),
+        )
+    ).fetchone()
+    return row[0] if row else None
+
+
 @dataclass(frozen=True)
 class NewReport:
     """A bug report or a suggestion, ready to save. Suggestions leave the bug-only
