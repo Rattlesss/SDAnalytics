@@ -20,7 +20,7 @@ format the bot posts to Discord. Edit that file, not this one.
 
 ### Changed
 - New cards and `/backfill` cards are posted in the short view.
-- The four facts on the short card are a 2x2 grid, two to a row, spread out with em spaces (`FACT_GAP`). Each value is cut to `FACT_CLIP` (16) characters with `…` so a row fits a phone. The full report shows whole names.
+- The four facts on the short card are spread out with em spaces (`FACT_GAP`), and each value is cut to `FACT_CLIP` (14) characters with `…` so they stay on one line. The full report shows whole names.
 
 ### Fixed
 - The `macos` platform shows as `macOS` in dropdowns and on cards (display only).

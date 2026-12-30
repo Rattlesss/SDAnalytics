@@ -30,10 +30,8 @@ TEXT_LIMIT = 4000
 TITLE_CLIP = 150
 STEPS_CLIP, EXPECTED_CLIP, ACTUAL_CLIP = 700, 400, 400
 MIN_DESCRIPTION = 200  # never leave the description empty, whatever the other parts add up to
-FACT_CLIP = (
-    16  # a fact's value is cut to this on the short card, so each row stays on one line, even on a phone
-)
-FACT_GAP = "\u2003·\u2003"  # em spaces round the dot spread the two facts of a row out
+FACT_CLIP = 14  # a fact's value is cut to this on the short card, so the four stay on one line
+FACT_GAP = "\u2003·\u2003"  # em spaces round the dot spread the facts out
 PREVIEW_CLIP = 200  # the short view shows this much of the description, on one line
 
 
@@ -139,9 +137,7 @@ def _short_blocks(
 ) -> list[list[discord.ui.Item]]:
     """The title, the main facts, and a one-line preview, however the description is written."""
     title: discord.ui.Item = discord.ui.TextDisplay(_title_block(report_id, report))
-    cells = [f"**{label}** {_cut(value)}" for label, value in _facts(report, ref)]
-    # Two to a row, so the four facts fit a phone's width as well as a desktop's.
-    facts = "\n".join(FACT_GAP.join(cells[i : i + 2]) for i in range(0, len(cells), 2))
+    facts = FACT_GAP.join(f"**{label}** {_cut(value)}" for label, value in _facts(report, ref))
     # Whitespace is squeezed so a report full of line breaks can't take up the screen.
     preview = literal_clip(" ".join(report.description.split()), PREVIEW_CLIP)
     texts: list[discord.ui.Item] = [discord.ui.TextDisplay(facts), discord.ui.TextDisplay(preview)]

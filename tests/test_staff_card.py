@@ -195,8 +195,17 @@ def test_the_written_parts_stay_and_the_description_gives_way():
 def test_the_short_card_shows_the_four_facts_and_a_preview_not_the_whole_report():
     text = card_text(report_card(5, _bug(), REF, expanded=False))
     assert text.startswith("-# 🐞 Bug #5\n## Bitten by a zombie")
-    rows = f"**Type** Progression{GAP}**System** Enemies & AI\n**Platform** Steam Deck{GAP}**Version** 0.8.0b"
-    assert rows in text  # two facts a line: a 2x2 grid that fits a phone as well as a desktop
+    assert (
+        GAP.join(
+            [
+                "**Type** Progression",
+                "**System** Enemies & AI",
+                "**Platform** Steam Deck",
+                "**Version** 0.8.0b",
+            ]
+        )
+        in text
+    )
     assert "I got bit" in text
     for left_out in ("Location", "### ", "Steps to reproduce", "Expected", "Actual", "No bite"):
         assert left_out not in text
@@ -205,13 +214,14 @@ def test_the_short_card_shows_the_four_facts_and_a_preview_not_the_whole_report(
 def test_a_suggestion_short_card_shows_only_its_system():
     suggestion = repo.NewReport(title="More cars", description="Please", kind="suggestion", system_id=2)
     text = card_text(report_card(2, suggestion, REF, expanded=False))
-    assert text.splitlines()[2] == "**System** Enemies & AI" and "**Type**" not in text
+    assert "**System** Enemies & AI" in text and "**Type**" not in text
 
 
 def test_a_missing_fact_shows_a_dash_on_the_short_card_too():
     bare = repo.NewReport(title="t", description="d", bug_type_id=1)
-    text = card_text(report_card(5, bare, REF, expanded=False))
-    assert f"**Type** Progression{GAP}**System** —\n**Platform** —{GAP}**Version** —" in text
+    assert GAP.join(["**System** —", "**Platform** —", "**Version** —"]) in card_text(
+        report_card(5, bare, REF, expanded=False)
+    )
 
 
 def test_the_preview_is_one_short_paragraph_however_the_report_is_written():
@@ -249,19 +259,18 @@ def test_the_short_card_is_the_same_color_and_always_far_below_the_limit():
     assert view.content_length() < 1000
 
 
-def test_the_facts_are_two_a_line_and_stay_on_their_line_even_with_long_names():
+def test_the_facts_are_spread_out_and_stay_on_one_line_even_with_long_names():
     long_names = repo.ReferenceData(
         bug_types=[repo.Option(1, "performance")],
         systems=[repo.Option(2, "inventory & containers")],
         platforms=[repo.Option(4, "steamdeck")],
         versions=[repo.Option(5, "0.8.0b")],
     )
-    lines = card_text(report_card(5, _bug(), long_names, expanded=False)).splitlines()
-    rows = lines[2:4]
-    assert all(GAP in row for row in rows)
-    assert rows[0].endswith("**System** Inventory & Con…")  # cut to FACT_CLIP characters
-    assert rows[1].startswith("**Platform** Steam Deck")  # short enough to stay whole
-    assert all(len(part.split("** ", 1)[1]) <= FACT_CLIP for row in rows for part in row.split(GAP))
+    facts = card_text(report_card(5, _bug(), long_names, expanded=False)).splitlines()[2]
+    assert "\n" not in facts and GAP in facts
+    assert "**System** Inventory & C…" in facts  # cut to FACT_CLIP characters, with a dash of ellipsis
+    assert "**Platform** Steam Deck" in facts  # short enough to stay whole
+    assert all(len(part.split("** ", 1)[1]) <= FACT_CLIP for part in facts.split(GAP))
 
 
 def test_the_full_report_keeps_the_whole_name_of_a_long_option():
@@ -271,10 +280,10 @@ def test_the_full_report_keeps_the_whole_name_of_a_long_option():
 
 def test_a_value_exactly_at_the_limit_is_not_cut_and_a_cut_never_leaves_a_space_before_the_dots():
     names = repo.ReferenceData(
-        systems=[repo.Option(2, "abcdefghijklmnop"), repo.Option(3, "inventory abcd ef")],
+        systems=[repo.Option(2, "abcdefghijklmn"), repo.Option(3, "inventory ab cdef")],
     )
-    assert len("Abcdefghijklmnop") == FACT_CLIP
+    assert len("Abcdefghijklmn") == FACT_CLIP
     whole = card_text(report_card(5, _bug(system_id=2), names, expanded=False))
-    assert "**System** Abcdefghijklmnop\n" in whole
+    assert "**System** Abcdefghijklmn" + GAP in whole
     cut = card_text(report_card(5, _bug(system_id=3), names, expanded=False))
-    assert "**System** Inventory Abcd…\n" in cut
+    assert "**System** Inventory Ab…" + GAP in cut
