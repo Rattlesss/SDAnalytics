@@ -13,6 +13,9 @@ from .repository import NewReport, ReferenceData
 
 BUG_COLOR = discord.Color.red()
 SUGGESTION_COLOR = discord.Color.gold()
+EMBED_LIMIT = 6000  # Discord's cap on title + description + all field names and values together
+DESCRIPTION_LIMIT = 4000
+MIN_DESCRIPTION = 200  # never leave the description empty, whatever the other parts add up to
 
 
 def _clip(text: str | None, limit: int) -> str | None:
@@ -35,7 +38,6 @@ def report_embed(
     prefix = f"{report_label(report.kind)} #{report_id}: "
     embed = discord.Embed(
         title=f"{prefix}{_clip(report.title, 256 - len(prefix))}",
-        description=_clip(report.description, 4000),
         color=BUG_COLOR if is_bug else SUGGESTION_COLOR,
     )
     if is_bug:
@@ -52,6 +54,10 @@ def report_embed(
     ):
         if text:
             embed.add_field(name=label, value=_clip(text, 1024), inline=False)
+    # The fields are small and fixed, so the description is what shrinks when a report is at its maximum.
+    # The full text is still stored; only this card is shortened.
+    room = max(MIN_DESCRIPTION, min(DESCRIPTION_LIMIT, EMBED_LIMIT - len(embed)))
+    embed.description = _clip(report.description, room)
     if image_filename:
         embed.set_image(url=f"attachment://{image_filename}")
     return embed
