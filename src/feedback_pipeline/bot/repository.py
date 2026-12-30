@@ -74,6 +74,44 @@ async def get_or_create_reporter(conn: AsyncConnection, discord_uid: int) -> int
 
 
 @dataclass(frozen=True)
+class MyReport:
+    report_id: int
+    kind: str
+    title: str
+    status: str
+    created_at: datetime
+
+
+async def reports_of(conn: AsyncConnection, discord_uid: int) -> list[MyReport]:
+    """Reports still linked to this person, newest first. Only theirs: the lookup is by their own ID."""
+    rows = await (
+        await conn.execute(
+            """SELECT r.id, r.kind::text, r.title, r.status::text, r.created_at
+                 FROM reports r JOIN reporters p ON p.id = r.reporter_id
+                WHERE p.discord_uid = %s
+                ORDER BY r.id DESC""",
+            (discord_uid,),
+        )
+    ).fetchall()
+    return [MyReport(*row) for row in rows]
+
+
+async def forget_reporter(conn: AsyncConnection, discord_uid: int) -> int | None:
+    """Delete the person's ID. Their reports stay, unlinked (reports.reporter_id is ON DELETE SET NULL).
+
+    Returns how many reports were unlinked, or None if no ID was stored."""
+    row = await (
+        await conn.execute(
+            """WITH gone AS (DELETE FROM reporters WHERE discord_uid = %s RETURNING id)
+               SELECT (SELECT count(*) FROM reports WHERE reporter_id IN (SELECT id FROM gone)),
+                      EXISTS (SELECT 1 FROM gone)""",
+            (discord_uid,),
+        )
+    ).fetchone()
+    return row[0] if row and row[1] else None
+
+
+@dataclass(frozen=True)
 class NewReport:
     """A bug report or a suggestion, ready to save. Suggestions leave the bug-only
     fields (type, platform, steps, expected, actual) empty; the schema enforces it."""

@@ -44,8 +44,8 @@ def privacy_notice() -> str:
         "the report so staff can follow up and deal with misuse of the bot, and deleted "
         "automatically 7 days after the report "
         "is closed (or after 180 days without a new report); backup copies go within a further "
-        "14 days. Screenshots are stripped of hidden data such as location. To have your data "
-        f"deleted at any time, {contact}."
+        "14 days. Screenshots are stripped of hidden data such as location. See what is stored "
+        f"with /my-data, and delete your ID at any time with /forget-me (or {contact})."
     )
 
 

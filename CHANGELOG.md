@@ -13,6 +13,17 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.7.0
+-# December 29, 2026 · pre-release
+
+## Added
+- `/forget-me` deletes your own Discord user ID from the `reporters` table after a confirmation step (`Delete my data` / `Keep it`, answered only by the person who asked, dropped after 2 minutes). Your reports stay, unlinked, and the staff cards do not change. An open `/report` draft is discarded too.
+- `/my-data` shows the person who asks, privately, the reports still linked to their ID (number, type, status, date, title). It never shows the ID or anyone else's reports.
+- Migration `010` lets `bot_rw` delete from `reporters`, and nothing else.
+
+## Changed
+- The `/report` privacy text and `PRIVACY.md` point to `/forget-me` and `/my-data`. Retention periods are unchanged.
+
 >>> # Feedback Bot v0.6.12
 -# December 22, 2026 · pre-release
 

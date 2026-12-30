@@ -100,6 +100,10 @@ class ReportPanel(discord.ui.LayoutView):
             with contextlib.suppress(discord.HTTPException):  # the interaction token may be too old by now
                 await self.last_interaction.edit_original_response(view=notice_view(EXPIRED), attachments=[])
 
+    def discard(self) -> None:
+        """The person asked to be forgotten: drop the draft and close the panel."""
+        self._finish("cancelled")
+
     def replace(self) -> ReportDraft:
         """A new /report took over: hand the draft on."""
         draft = self.draft

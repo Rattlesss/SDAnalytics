@@ -77,6 +77,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 *Law: GDPR and UK GDPR Art. 5(1)(e) (kept no longer than necessary) and Art. 13(2)(a) (the retention period must be stated). Cal. Civ. Code §1798.100(a)(3) (CCPA notice of how long each category is kept).*
 
 - Your Discord user ID is **deleted 7 days after your report is closed**. The report stays, anonymously.
+  You can also delete it yourself at any time with `/forget-me` (see "Your rights").
 - If a report stays open, your ID is still removed **180 days** after your most recent report.
 - These periods also apply to the misuse purpose: the ID can be used to identify someone while it is kept, and is
   deleted on the same schedule.
@@ -94,7 +95,15 @@ To do that, email the contact address above from, or mentioning, your Discord us
 (the report number from your confirmation message is enough). We may ask you to prove the Discord account is yours,
 for example by messaging a moderator from it, before we show or delete anything. The maintainer will answer within
 30 days. Deletion removes your user ID from the database right away; copies in backups are gone within 14 days.
-A command to do this yourself in Discord is planned.
+
+You can also do the two most common things yourself, in Discord, without waiting for an answer:
+- **`/my-data`** shows, only to you, the reports that are still linked to your Discord user ID (number, type,
+  status, date and title), and nothing about anyone else.
+- **`/forget-me`** asks you to confirm, then deletes your Discord user ID from the database right away. Every
+  report you sent stays, but nothing links it to you any more, and an unsent `/report` draft is thrown away.
+  It cannot be undone, and copies in backups are gone within 14 days. It does not remove what you wrote or
+  showed in a report (the text and any screenshot are part of the report, in the private staff channel): ask a
+  moderator or email the contact address if you want a report or screenshot removed too.
 
 The right to take your data with you (GDPR Art. 20, "portability") applies only to data we hold because you agreed or
 because of a contract. We hold yours for legitimate interests, so it does not apply here.

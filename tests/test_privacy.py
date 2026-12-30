@@ -107,6 +107,16 @@ def test_privacy_page_states_the_same_numbers_and_contact():
     assert "hello@rattles.dev" in page
 
 
+def test_notice_and_page_both_point_to_the_self_service_commands(monkeypatch):
+    monkeypatch.delenv("PRIVACY_CONTACT_EMAIL", raising=False)
+    notice = rd.privacy_notice()
+    page = (ROOT / "PRIVACY.md").read_text()
+    for command in ("/forget-me", "/my-data"):
+        assert command in notice
+        assert f"`{command}`" in page
+    assert "is planned" not in page and "A command to do this yourself" not in page
+
+
 def test_deploy_guide_keeps_backups_for_the_promised_days():
     guide = (ROOT / "DEPLOY.md").read_text()
     assert "Number of days: **14**" in guide

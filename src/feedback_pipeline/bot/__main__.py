@@ -10,6 +10,7 @@ Commands:
                          -> (Manage Server) where release notes are posted, and filling it in.
     /report              -> a private panel for reporting a bug or making a suggestion.
                             Saved to Postgres and posted to the report channel.
+    /my-data, /forget-me -> see, or delete, the Discord user ID the bot holds about you.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from . import announce
 from . import repository as repo
 from .changelog_commands import register_changelog_commands
 from .maintenance import UPDATING, PanelRegistry, is_draining
+from .privacy_commands import register_privacy_commands
 from .report_panel import ReportPanel
 from .staff import report_embed
 
@@ -211,6 +213,7 @@ def register_commands(bot: FeedbackBot) -> None:
         await interaction.followup.send(message, ephemeral=True)
 
     register_changelog_commands(bot)
+    register_privacy_commands(bot)
 
     @bot.tree.error
     async def on_app_command_error(
