@@ -193,12 +193,12 @@ async def test_describe_buttons_open_the_right_form_and_pause_the_idle_clock():
     bot = FakeBot(ref=make_ref())
     panel = rp.ReportPanel(bot, user_id=1, draft=rd.ReportDraft(kind="bug"))
     interaction = FakeInteraction()
-    await buttons(panel)["Write"].callback(interaction)
+    await buttons(panel)["Write it up"].callback(interaction)
     assert isinstance(interaction.modals[-1], rf.BugDescriptionModal)
 
     panel.draft.kind = "suggestion"
     panel.render()
-    await buttons(panel)["Write"].callback(interaction)
+    await buttons(panel)["Write it up"].callback(interaction)
     assert isinstance(interaction.modals[-1], rf.SuggestionDescriptionModal)
     assert interaction.modals[-1].timeout == rd.FORM_TIMEOUT  # long enough to write in
     panel.timer.cancel()
@@ -307,4 +307,13 @@ async def test_dropdown_labels_are_tidied_on_the_panel():
     select = next(i for i in panel.walk_children() if isinstance(i, rp.discord.ui.Select))
     assert [o.label for o in select.options] == ["Crash", "UI", "Other"]
     assert [o.value for o in select.options] == ["1", "2", "3"]
+    panel.timer.cancel()
+
+
+def test_the_describe_button_says_what_it_does_and_the_to_do_marker_is_not_a_blank_square():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    assert "Write it up" in buttons(panel)
+    assert "Write" not in buttons(panel)
+    text = " ".join(getattr(c, "content", "") for c in panel.walk_children())
+    assert "⬜" not in text and "⚪" in text
     panel.timer.cancel()

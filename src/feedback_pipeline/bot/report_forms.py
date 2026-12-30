@@ -14,7 +14,15 @@ import discord
 
 from .cards import clean_screenshot
 from .images import BadImage
-from .report_draft import EXPIRED, FORM_TIMEOUT
+from .report_draft import (
+    ACTUAL_MAX,
+    DESCRIPTION_MAX,
+    EXPECTED_MAX,
+    EXPIRED,
+    FORM_TIMEOUT,
+    STEPS_MAX,
+    TITLE_MAX,
+)
 from .validation import blank_to_none
 
 if TYPE_CHECKING:
@@ -84,14 +92,16 @@ class BugDescriptionModal(_PanelModal):
                     "Title",
                     "A short summary",
                     default=d.title,
-                    max_length=200,
+                    max_length=TITLE_MAX,
                     paragraph=False,
                     required=True,
                 ),
             ),
             (
                 "description",
-                _text_field("What happened?", None, default=d.description, max_length=4000, required=True),
+                _text_field(
+                    "What happened?", None, default=d.description, max_length=DESCRIPTION_MAX, required=True
+                ),
             ),
             (
                 "steps",
@@ -99,15 +109,18 @@ class BugDescriptionModal(_PanelModal):
                     "Steps to reproduce",
                     "Optional",
                     default=d.steps,
-                    max_length=2000,
+                    max_length=STEPS_MAX,
                     placeholder="1. Go to...\n2. Do...\n3. See...",
                 ),
             ),
             (
                 "expected",
-                _text_field("What did you expect?", "Optional", default=d.expected, max_length=1000),
+                _text_field("What did you expect?", "Optional", default=d.expected, max_length=EXPECTED_MAX),
             ),
-            ("actual", _text_field("What happened instead?", "Optional", default=d.actual, max_length=1000)),
+            (
+                "actual",
+                _text_field("What happened instead?", "Optional", default=d.actual, max_length=ACTUAL_MAX),
+            ),
         )
         self.inputs: dict[str, discord.ui.TextInput] = {}
         for name, (label, text_input) in fields:
@@ -129,13 +142,13 @@ class SuggestionDescriptionModal(_PanelModal):
         super().__init__(panel, "Describe your idea")
         d = panel.draft
         title_label, self.title_input = _text_field(
-            "Title", "A short summary", default=d.title, max_length=200, paragraph=False, required=True
+            "Title", "A short summary", default=d.title, max_length=TITLE_MAX, paragraph=False, required=True
         )
         idea_label, self.idea_input = _text_field(
             "Your idea",
             "What should change, and why would it help?",
             default=d.description,
-            max_length=4000,
+            max_length=DESCRIPTION_MAX,
             required=True,
         )
         self.add_item(title_label)

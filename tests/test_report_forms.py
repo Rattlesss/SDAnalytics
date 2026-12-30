@@ -130,3 +130,34 @@ async def test_empty_upload_just_redraws():
     await modal.on_submit(interaction)
     assert interaction.edits and panel.draft.screenshot is None
     panel.timer.cancel()
+
+
+def test_the_form_limits_are_modest_and_within_what_the_database_accepts():
+    # Short on purpose: it keeps cards roomy. The database allows more (title 200, description 4,000,
+    # steps 2,000, expected and actual 1,000), so nothing already saved is affected.
+    assert (rd.TITLE_MAX, rd.DESCRIPTION_MAX, rd.STEPS_MAX, rd.EXPECTED_MAX, rd.ACTUAL_MAX) == (
+        100,
+        2000,
+        1000,
+        500,
+        500,
+    )
+
+
+def test_the_bug_form_enforces_the_limits():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    modal = rf.BugDescriptionModal(panel)
+    assert {name: i.max_length for name, i in modal.inputs.items()} == {
+        "title": rd.TITLE_MAX,
+        "description": rd.DESCRIPTION_MAX,
+        "steps": rd.STEPS_MAX,
+        "expected": rd.EXPECTED_MAX,
+        "actual": rd.ACTUAL_MAX,
+    }
+
+
+def test_the_suggestion_form_enforces_the_limits():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="suggestion"))
+    modal = rf.SuggestionDescriptionModal(panel)
+    assert modal.title_input.max_length == rd.TITLE_MAX
+    assert modal.idea_input.max_length == rd.DESCRIPTION_MAX
