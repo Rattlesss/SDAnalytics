@@ -31,7 +31,7 @@ from ..migrate import REPO_ROOT
 from . import announce
 from . import repository as repo
 from .changelog_commands import register_changelog_commands
-from .maintenance import UPDATING, PanelRegistry, is_draining
+from .maintenance import BUSY, UPDATING, PanelRegistry, is_draining
 from .privacy_commands import register_privacy_commands
 from .report_panel import ReportPanel
 from .staff import report_embed
@@ -151,6 +151,10 @@ def register_commands(bot: FeedbackBot) -> None:
         # Someone already writing a report carries on (the updater waits for those).
         if is_draining() and interaction.user.id not in bot.report_panels:
             await interaction.response.send_message(UPDATING, ephemeral=True)
+            return
+        # Every panel holds a screenshot in memory, so only a few people can write at once.
+        if not bot.report_panels.has_room_for(interaction.user.id):
+            await interaction.response.send_message(BUSY, ephemeral=True)
             return
         # One draft per person: running /report again picks up where they left off.
         previous = bot.report_panels.get(interaction.user.id)
