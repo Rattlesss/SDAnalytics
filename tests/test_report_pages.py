@@ -54,7 +54,7 @@ def test_the_checklist_summarizes_what_was_picked_in_plain_words():
     text = _text(panel)
     assert "✅ **Details**\nCrash or freeze · System 1 · Windows · 0.8.0c · Mods: No" in text
     place = make_ref().get("locations", 4).name
-    assert f"✅ **Location** (optional)\n{place}" in text
+    assert f"✅ **Location**\n{place}" in text
     assert {"Edit details", "Change place"} <= set(buttons(panel))
     panel.timer.cancel()
 
@@ -62,7 +62,7 @@ def test_the_checklist_summarizes_what_was_picked_in_plain_words():
 def test_an_unpicked_checklist_says_what_each_part_is_for():
     text = _text(_panel())
     assert "⚪ **Details**" in text and "what went wrong" in text.lower()
-    assert "⚪ **Location** (optional)" in text
+    assert "⚪ **Location**" in text
 
 
 def test_the_other_choice_reads_other_not_blank():
@@ -271,7 +271,7 @@ async def test_unsupported_platforms_are_marked_in_the_dropdown_only():
 
 async def test_a_bug_has_an_optional_extra_detail_row_that_opens_its_own_form():
     panel = _panel()
-    assert "⚪ **Extra detail** (optional)" in _text(panel) and "Add" in buttons(panel)
+    assert "⚪ **Extra detail**" in _text(panel) and "Add" in buttons(panel)
     click = await _press(panel, "Add detail")
     assert click.modals and type(click.modals[0]).__name__ == "BugExtraModal"
     panel.timer.cancel()
@@ -291,20 +291,18 @@ def test_the_extra_detail_row_lists_what_was_written_and_a_suggestion_has_no_suc
 def test_required_parts_wear_a_tag_until_they_are_done_and_the_still_needed_line_is_gone():
     panel = _panel()
     text = _text(panel)
-    assert "**Describe it** `required`" in text and "**Details** `required`" in text
+    assert "**Describe it** (required)" in text and "**Details** (required)" in text
     assert "Still needed" not in text and "Required before" not in text
-    assert (
-        "**Extra detail** (optional)" in text
-        and "`required`" not in text.split("Extra detail")[1].split("Details")[0]
-    )
-    assert text.count("`required`") == 2
+    assert "(optional)" not in text  # only the required parts are labeled
+    assert "(required)" not in text.split("Extra detail")[1].split("**Details**")[0]
+    assert text.count("(required)") == 2
     assert "The grey optional sections aren't required, but more detail is highly encouraged." in text
     assert "It helps us reproduce the bug!" in text
     suggestion = _text(_panel("suggestion"))
-    assert suggestion.count("`required`") == 1 and "highly encouraged" not in suggestion
+    assert suggestion.count("(required)") == 1 and "highly encouraged" not in suggestion
     done = _panel(bug_type_id=1, system_id=1, platform_id=1, version_id=1, used_mods=1)
     done.draft.title, done.draft.description = "t", "d"
     done.render()
-    assert "`required`" not in _text(done) and "highly encouraged" in _text(done)
+    assert "(required)" not in _text(done) and "highly encouraged" in _text(done)
     for p in (panel, done):
         p.timer.cancel()

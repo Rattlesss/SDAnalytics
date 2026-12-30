@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from .report_panel import ReportPanel
 
 PAGE_REPORT, PAGE_DETAILS, PAGE_LOCATION = "report", "details", "location"
-# A code pill is the one way Discord text can stand out like a tag; it goes away once the part is done.
-REQUIRED_TAG = "`required`"
+# Discord text can't be colored, so only the required parts are labeled; it goes away once the part is done.
+REQUIRED_TAG = "(required)"
 OPTIONAL_HINT = (
     "-# The grey optional sections aren't required, but more detail is highly encouraged. "
     "It helps us reproduce the bug!"
@@ -230,8 +230,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
         container.add_item(
             discord.ui.Section(
                 discord.ui.TextDisplay(
-                    f"{done if written else todo} **Extra detail**{'' if written else ' (optional)'}\n"
-                    f"{' · '.join(written) or EXTRA_HINT}"
+                    f"{done if written else todo} **Extra detail**\n" f"{' · '.join(written) or EXTRA_HINT}"
                 ),
                 accessory=panel._button(
                     "Edit detail" if written else "Add detail", panel._open_extra, emoji="🔎"
@@ -269,8 +268,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
     container.add_item(
         discord.ui.Section(
             discord.ui.TextDisplay(
-                f"{done if place else todo} **Location** (optional)\n"
-                f"{place or 'Where it happened, if it matters.'}"
+                f"{done if place else todo} **Location**\n" f"{place or 'Where it happened, if it matters.'}"
             ),
             accessory=panel._button(
                 "Change place" if place else "Pick a place", panel._open_page(PAGE_LOCATION), emoji="📍"
@@ -297,7 +295,7 @@ def render_checklist_page(panel: ReportPanel) -> None:
         else:
             container.add_item(
                 discord.ui.Section(
-                    discord.ui.TextDisplay(f"{todo} **Screenshot** (optional)\nOne image, up to 8 MB."),
+                    discord.ui.TextDisplay(f"{todo} **Screenshot**\nOne image, up to 8 MB."),
                     accessory=panel._button("Add", panel._open_screenshot, emoji="🖼️"),
                 )
             )
