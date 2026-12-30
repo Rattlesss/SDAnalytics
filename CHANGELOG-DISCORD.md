@@ -16,6 +16,13 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.6
+-# December 29, 2026 · pre-release
+
+## Changed
+- `/report` allows at most 10 people with an open panel at once (`MAX_OPEN_DRAFTS` in `maintenance.py`). An 11th person gets "The bot is busy right now. Please try again in a few minutes." (ephemeral) and no panel is created. Someone who already has a panel is never counted twice: running `/report` again replaces it as before.
+- A slot is freed whenever a panel closes (submit, cancel, idle expiry, `/forget-me`), so a refused person can retry as soon as one frees up. The update message still takes priority while an update is being installed.
+
 >>> # Feedback Bot v0.7.5
 -# December 29, 2026 · pre-release
 

@@ -33,6 +33,10 @@ DRAINING = "sdbot-draining"
 
 _warned = False  # say a broken folder once, not on every draft
 
+# Each open panel can hold a cleaned screenshot of up to 8 MB (MAX_IMAGE_BYTES), so 10 panels is at most
+# about 80 MB of the container's 256 MB.
+MAX_OPEN_DRAFTS = 10
+BUSY = "The bot is busy right now. Please try again in a few minutes."
 UPDATING = "The bot is installing an update. Please run `/report` again in a minute or two."
 
 
@@ -77,6 +81,10 @@ class PanelRegistry(MutableMapping[int, "ReportPanel"]):
 
     def __iter__(self) -> Iterator[int]:
         return iter(self._panels)
+
+    def has_room_for(self, user_id: int) -> bool:
+        """Someone who already has a panel replaces it, so they never need a second slot."""
+        return user_id in self._panels or len(self._panels) < MAX_OPEN_DRAFTS
 
     def __len__(self) -> int:
         return len(self._panels)

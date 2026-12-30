@@ -310,3 +310,69 @@ async def test_reports_work_again_once_the_update_flag_is_gone(bot, bot_state_di
     view = again.response.sent[0][1]["view"]
     assert isinstance(view, rp.ReportPanel)
     view.timer.cancel()
+
+
+# --- the cap on open drafts ------------------------------------------------------------------
+
+
+async def _open(bot, user):
+    interaction = _Interaction(user_id=user)
+    await _command(bot, "report")(interaction)
+    return interaction.response.sent[0]
+
+
+async def _fill_up(bot):
+    for user in range(1, mt.MAX_OPEN_DRAFTS + 1):
+        await _open(bot, user)
+
+
+def _stop_timers(bot):
+    for panel in bot.report_panels.values():
+        panel.timer.cancel()
+
+
+def test_the_cap_is_ten_and_the_busy_text_gives_no_reason():
+    assert mt.MAX_OPEN_DRAFTS == 10
+    assert mt.BUSY == "The bot is busy right now. Please try again in a few minutes."
+
+
+async def test_the_eleventh_person_is_told_the_bot_is_busy(bot):
+    await _fill_up(bot)
+    args, kwargs = await _open(bot, 99)
+    assert args == (mt.BUSY,) and kwargs == {"ephemeral": True}
+    assert 99 not in bot.report_panels and len(bot.report_panels) == 10
+    _stop_timers(bot)
+
+
+async def test_someone_with_a_panel_can_replace_it_when_the_bot_is_full(bot):
+    await _fill_up(bot)
+    _args, kwargs = await _open(bot, 3)
+    assert isinstance(kwargs["view"], rp.ReportPanel) and len(bot.report_panels) == 10
+    _stop_timers(bot)
+
+
+async def test_a_freed_slot_lets_the_next_person_in_and_the_refused_one_can_retry(bot):
+    await _fill_up(bot)
+    await _open(bot, 99)  # refused
+    bot.report_panels[4].discard()  # cancel, submit and expire all end in _finish like this
+    _args, kwargs = await _open(bot, 99)
+    assert isinstance(kwargs["view"], rp.ReportPanel) and len(bot.report_panels) == 10
+    _stop_timers(bot)
+
+
+async def test_expiring_frees_a_slot(bot):
+    await _fill_up(bot)
+    bot.report_panels[2].last_interaction = None  # the fake has no token to edit
+    await bot.report_panels[2].expire()
+    assert len(bot.report_panels) == 9
+    _args, kwargs = await _open(bot, 99)
+    assert isinstance(kwargs["view"], rp.ReportPanel)
+    _stop_timers(bot)
+
+
+async def test_the_updating_message_still_wins_over_busy_while_draining(bot, bot_state_dir):
+    await _fill_up(bot)
+    (bot_state_dir / mt.DRAINING).touch()
+    args, _kwargs = await _open(bot, 99)
+    assert args == (mt.UPDATING,)
+    _stop_timers(bot)
