@@ -4,7 +4,7 @@ A Discord bot and database that turn scattered bug reports and suggestions into 
 data, built for the SurrounDead community. Players run `/report`, fill in a short guided panel, and staff
 get a clean card in a private channel. Reports become rows in Postgres instead of threads nobody can search.
 
-Self-hosted on one free-tier VM, updated by tagging a release, and designed so the data it keeps about
+Self-hosted on one small VM, updated by tagging a release, and designed so the data it keeps about
 people is as small as possible. Maintained in spare time.
 
 Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Docker Compose · GitHub Actions · about 500 tests, 95%+ coverage
@@ -66,8 +66,8 @@ decisions and the responsibility for the result are the maintainer's.
 
 ## Run it locally
 ```bash
-cp .env.example .env
-docker compose up -d                      # Postgres on localhost:5433
+cp .env.example .env                     # then set POSTGRES_PASSWORD (and the matching DATABASE_URL)
+docker compose up -d                      # Postgres on localhost:5433 (set POSTGRES_PASSWORD in .env first)
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 PYTHONPATH=src .venv/bin/python -m feedback_pipeline.migrate
 make check                                # the full suite; uses throwaway databases

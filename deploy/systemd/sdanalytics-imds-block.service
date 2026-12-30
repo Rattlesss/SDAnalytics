@@ -1,5 +1,5 @@
 [Unit]
-Description=SDAnalytics: keep containers away from Oracle's metadata service
+Description=SDAnalytics: keep containers away from the cloud metadata service
 # Docker creates the DOCKER-USER chain when it starts, so wait for it. PartOf= makes this unit
 # run again whenever Docker restarts (Docker rebuilds its chains and forgets our rule).
 After=docker.service
