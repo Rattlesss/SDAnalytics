@@ -29,7 +29,8 @@ SCREENSHOT_NAME = "screenshot"
 BUG, SUGGESTION = "bug", "suggestion"
 
 EXPIRED = (
-    "This draft expired after 15 minutes without activity, so it was deleted. Run **/report** to start again."
+    f"This draft expired after {IDLE_TIMEOUT // 60} minutes without activity, so it was deleted. "
+    "Run **/report** to start again."
 )
 REPLACED = "This panel was replaced by a newer one. Use the latest **/report** message."
 CANCELLED = "Report cancelled. Nothing was saved."
@@ -50,9 +51,11 @@ def start_subtext() -> str:
 
 
 def draft_note() -> str:
-    """Small print on the form: built from IDLE_TIMEOUT so the text matches the timer."""
+    """Small print on the form: the consent line, and a timeout built from IDLE_TIMEOUT to match the timer."""
     minutes = IDLE_TIMEOUT // 60
     return (
+        "-# Submitting stores your Discord user ID with the report; "
+        f"see the [privacy policy](<{PRIVACY_URL}>).\n\n"
         f"-# Your report is cancelled and deleted after {minutes} minutes of inactivity. "
         "Nothing, no report and no user info, is sent or stored until you press Submit."
     )

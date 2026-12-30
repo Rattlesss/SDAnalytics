@@ -16,6 +16,16 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.4
+-# December 29, 2026 · pre-release
+
+## Changed
+- The report form (bug and suggestion) now says in small print that submitting stores the reporter's Discord user ID with the report, with a masked link to `PRIVACY.md`. It is the first paragraph of `draft_note()` in `report_draft.py`, above the inactivity note. The start screen is unchanged.
+- The `EXPIRED` message in `report_draft.py` takes its minutes from `IDLE_TIMEOUT`, like `draft_note()`, so the text and the timer cannot drift apart.
+
+## Removed
+- `PRIVACY_CONTACT_EMAIL` is gone from `.env.example`. No code has read it since the privacy text moved to `PRIVACY.md`, so existing server `.env` files can drop the line, and leaving it does no harm.
+
 >>> # Feedback Bot v0.7.3
 -# December 29, 2026 · pre-release
 
