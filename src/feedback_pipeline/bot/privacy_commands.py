@@ -72,9 +72,8 @@ class ForgetView(discord.ui.LayoutView):
         delete: discord.ui.Button[ForgetView] = discord.ui.Button(
             label="Delete my data", style=discord.ButtonStyle.danger
         )
-        keep: discord.ui.Button[ForgetView] = discord.ui.Button(
-            label="Keep it", style=discord.ButtonStyle.secondary
-        )
+        # No style given: discord.py's default is the neutral gray one (a test pins it).
+        keep: discord.ui.Button[ForgetView] = discord.ui.Button(label="Keep it")
         delete.callback = self._delete  # type: ignore[method-assign]  # discord.py's documented way
         keep.callback = self._keep  # type: ignore[method-assign]
         self.add_item(discord.ui.Container(discord.ui.TextDisplay(ASK), discord.ui.ActionRow(delete, keep)))
