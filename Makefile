@@ -4,7 +4,7 @@
 
 BIN := $(if $(wildcard .venv/bin),.venv/bin/,)
 
-.PHONY: fmt lint types security test mutate check changelog
+.PHONY: fmt lint types security test mutate check changelog lock
 
 fmt:  ## rewrite files into the project style
 	$(BIN)black src tests
@@ -43,5 +43,16 @@ mutate:  ## find gaps in the tests (about 30 s); run before merging a logic chan
 
 changelog:  ## regenerate CHANGELOG.md (GitHub) from CHANGELOG-DISCORD.md (the file the bot reads)
 	PYTHONPATH=src $(BIN)python -m feedback_pipeline.changelog_md
+
+# Everything installs with --require-hashes from the two locks. After editing a .in file (or to take newer
+# releases), run `make lock` and commit the result. It needs pip-tools in a throwaway venv, not in the repo:
+#   python3 -m venv /tmp/lockenv && /tmp/lockenv/bin/pip install pip-tools && make lock PIPCOMPILE=/tmp/lockenv/bin/pip-compile
+# Run it with Python 3.14, the version the image uses.
+PIPCOMPILE ?= pip-compile
+LOCKFLAGS := --generate-hashes --strip-extras --allow-unsafe --quiet
+
+lock:  ## re-resolve requirements.in and requirements-dev.in into the hashed locks
+	$(PIPCOMPILE) $(LOCKFLAGS) -o requirements.txt requirements.in
+	$(PIPCOMPILE) $(LOCKFLAGS) -o requirements-dev.txt requirements-dev.in
 
 check: lint types security test  ## everything except mutate

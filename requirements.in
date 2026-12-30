@@ -1,0 +1,7 @@
+# Direct runtime dependencies: the only file to edit by hand. `make lock` resolves it into requirements.txt.
+discord.py>=2.7.1
+Pillow>=13.0.0
+pillow-heif>=1.9.0
+psycopg[binary]>=3.3.10
+psycopg_pool>=3.3.4
+python-dotenv
