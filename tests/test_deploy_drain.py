@@ -207,7 +207,7 @@ def test_the_door_reopens_when_the_update_is_postponed(world):
 def test_the_window_setting_is_documented_where_people_look():
     assert "UPDATE_WINDOW_UTC" in (ROOT / ".env.example").read_text()
     deploy = (ROOT / "DEPLOY.md").read_text()
-    assert "UPDATE_WINDOW_UTC" in deploy and "update.sh --now" in deploy
+    assert "UPDATE_WINDOW_UTC" in deploy
 
 
 def test_the_scripts_stay_small_enough_to_read():

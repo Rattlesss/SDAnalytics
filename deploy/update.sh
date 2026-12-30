@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Update this server to the newest release: the highest vX.Y.Z tag that is on main.
-# Run every few minutes by deploy/systemd/sdanalytics-update.timer. Safe to run by hand any time.
+# Run periodically by deploy/systemd/sdanalytics-update.timer. Safe to run by hand any time.
 #
-# The server PULLS from GitHub with its read-only deploy key. Nothing in GitHub holds a
+# The server PULLS from GitHub over HTTPS. Nothing in GitHub holds a
 # key or password that can reach this server.
 #
 # Safety rules:

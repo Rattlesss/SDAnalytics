@@ -1,6 +1,6 @@
 """The systemd units must give their scripts the same PATH the backup job relies on.
 
-`oci` (the Oracle CLI) is installed with pipx into ~/.local/bin, which systemd's default PATH
+`oci` (the cloud provider CLI) is installed with pipx into ~/.local/bin, which systemd's default PATH
 doesn't include. Any unit that ends up running backup.sh needs that directory, or the backup
 fails with "oci: command not found". The updater runs a backup first, so it counts too.
 """
