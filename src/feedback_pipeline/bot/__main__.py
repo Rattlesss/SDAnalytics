@@ -10,6 +10,8 @@ Commands:
                          -> (Manage Server) where release notes are posted, and filling it in.
     /report              -> a private panel for reporting a bug or making a suggestion.
                             Saved to Postgres and posted to the report channel.
+    /post-report-panel   -> (Manage Server) post two buttons (bug, suggestion) in a locked channel; each
+                            opens the same private panel as /report.
     /my-data, /forget-me -> see, or delete, the Discord user ID the bot holds about you.
 """
 
@@ -30,11 +32,12 @@ from psycopg_pool import AsyncConnectionPool
 from ..migrate import REPO_ROOT
 from . import announce
 from . import repository as repo
+from .access import StaffTree
 from .card_toggle import CardToggle, card_view
 from .changelog_commands import register_changelog_commands
-from .maintenance import BUSY, UPDATING, PanelRegistry, is_draining
+from .maintenance import PanelRegistry
 from .privacy_commands import register_privacy_commands
-from .report_panel import ReportPanel
+from .report_entry import EntryButton, open_report_panel, register_entry_commands
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
@@ -52,7 +55,7 @@ def require_env(name: str) -> str:
 class FeedbackBot(discord.Client):
     def __init__(self, *, database_url: str, guild_id: int):
         super().__init__(intents=discord.Intents.default())
-        self.tree = app_commands.CommandTree(self)
+        self.tree = StaffTree(self)
         self.guild = discord.Object(id=guild_id)
         self.posting = asyncio.Lock()  # so /backfill and /report never post one card twice
         self.changelog_lock = asyncio.Lock()  # likewise for release notes
@@ -70,7 +73,9 @@ class FeedbackBot(discord.Client):
         await self.reload_reference_data()
         self.refresh_reference_data.start()
         self.announce_changelog.start()
-        self.add_dynamic_items(CardToggle)  # the Full report / Collapse buttons on cards already posted
+        self.add_dynamic_items(
+            CardToggle, EntryButton
+        )  # the Full report / Collapse buttons on cards already posted
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
         self.tree.copy_global_to(guild=self.guild)
@@ -146,25 +151,7 @@ def register_commands(bot: FeedbackBot) -> None:
     @bot.tree.command(name="report", description="Report a bug or suggest an improvement")
     @app_commands.guild_only()
     async def report(interaction: discord.Interaction) -> None:
-        # The updater is about to swap the bot: a new draft would be lost, so ask them to retry.
-        # Someone already writing a report carries on (the updater waits for those).
-        if is_draining() and interaction.user.id not in bot.report_panels:
-            await interaction.response.send_message(UPDATING, ephemeral=True)
-            return
-        # Every panel holds a screenshot in memory, so only a few people can write at once.
-        if not bot.report_panels.has_room_for(interaction.user.id):
-            await interaction.response.send_message(BUSY, ephemeral=True)
-            return
-        # One draft per person: running /report again picks up where they left off.
-        previous = bot.report_panels.get(interaction.user.id)
-        draft = previous.replace() if previous else None
-        panel = ReportPanel(bot, interaction.user.id, draft)
-        bot.report_panels[interaction.user.id] = panel
-        panel.start(interaction)  # the idle clock; an unsent panel simply expires
-        file = panel.screenshot_file()
-        await interaction.response.send_message(
-            view=panel, ephemeral=True, files=[file] if file else discord.utils.MISSING
-        )
+        await open_report_panel(bot, interaction, None)
 
     @bot.tree.command(name="set-report-channel", description="Choose where new report cards are posted")
     @app_commands.guild_only()
@@ -217,6 +204,7 @@ def register_commands(bot: FeedbackBot) -> None:
 
     register_changelog_commands(bot)
     register_privacy_commands(bot)
+    register_entry_commands(bot)
 
     @bot.tree.error
     async def on_app_command_error(

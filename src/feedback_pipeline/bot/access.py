@@ -1,0 +1,28 @@
+"""Who may run which slash command.
+
+Discord's own "default permissions" only choose who sees a command at first, and a server admin can
+change them in Integrations settings. So the bot checks for itself, on every command: only the
+commands listed here are open to everyone, and anything else needs Manage Server. A command added
+later is therefore staff-only until someone lists it on purpose.
+"""
+
+from __future__ import annotations
+
+import discord
+from discord import app_commands
+
+# The commands players use. They only ever act on the person who runs them.
+PUBLIC_COMMANDS = frozenset({"report", "my-data", "forget-me"})
+NOT_STAFF = "Only staff can use this command."
+
+
+class StaffTree(app_commands.CommandTree):
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        command = interaction.command
+        if command is not None and command.qualified_name in PUBLIC_COMMANDS:
+            return True
+        permissions = getattr(interaction.user, "guild_permissions", None)
+        if command is not None and permissions is not None and permissions.manage_guild:
+            return True
+        await interaction.response.send_message(NOT_STAFF, ephemeral=True)
+        return False
