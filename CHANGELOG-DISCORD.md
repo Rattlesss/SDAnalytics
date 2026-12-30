@@ -16,6 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.10
+-# December 30, 2026 · pre-release
+
+## Fixed
+- Deployment configuration, no behavior change. `deploy/systemd/sdanalytics-imds-block.service` now also lets containers send DNS queries (UDP and TCP port 53) to the provider's resolver, which shares an address with the rule it installs. Image builds on the server could not resolve any name after a reboot. The rule order is the same on every start and a repeat run changes nothing.
+
 >>> # Feedback Bot v0.7.9
 -# December 29, 2026 · pre-release
 

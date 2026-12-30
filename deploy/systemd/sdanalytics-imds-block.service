@@ -9,9 +9,14 @@ PartOf=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# Add the rule only if it isn't there yet. Containers can't use the server's identity this way;
-# the host's own backups don't pass through DOCKER-USER, so they keep working.
+# Each rule is added only if it isn't there yet, and goes in at the top of the chain. So the DROP comes
+# first and the DNS rules end up above it. Containers can't use the server's identity this way; the
+# host's own backups don't pass through DOCKER-USER, so they keep working.
 ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 -j DROP 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 -j DROP'
+# The provider's DNS resolver is at this same address. Without these two rules, containers cannot look up
+# any name. Port 53 only: the metadata service itself is on another port and stays blocked.
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 -p udp --dport 53 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 -p udp --dport 53 -j ACCEPT'
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 -p tcp --dport 53 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 -p tcp --dport 53 -j ACCEPT'
 
 [Install]
 WantedBy=multi-user.target
