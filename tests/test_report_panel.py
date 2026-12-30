@@ -277,3 +277,34 @@ async def test_expire_survives_a_dead_interaction_token():
     await panel.expire()
     assert panel.state == "expired" and panel.draft == rd.ReportDraft()
     await panel.expire()  # a second call changes nothing
+
+
+async def test_with_two_location_pages_only_the_last_pick_is_selected():
+    panel = rp.ReportPanel(
+        FakeBot(ref=make_ref(locations=40)), user_id=1, draft=rd.ReportDraft(kind="suggestion")
+    )
+
+    def location_selects():
+        return [
+            i
+            for i in panel.walk_children()
+            if isinstance(i, rp.discord.ui.Select) and i.placeholder.startswith("Where in the world")
+        ]
+
+    assert len(location_selects()) == 2
+    for index in (0, 1, 0):
+        select = location_selects()[index]
+        select._values = [select.options[0].value]
+        await select.callback(FakeInteraction())
+        chosen = [o.value for s in location_selects() for o in s.options if o.default]
+        assert chosen == [select.options[0].value]  # exactly one, on the page just used
+        assert list(panel.draft.answers) == ["location_id"]
+    panel.timer.cancel()
+
+
+async def test_dropdown_labels_are_tidied_on_the_panel():
+    panel = rp.ReportPanel(FakeBot(ref=make_ref()), user_id=1, draft=rd.ReportDraft(kind="bug"))
+    select = next(i for i in panel.walk_children() if isinstance(i, rp.discord.ui.Select))
+    assert [o.label for o in select.options] == ["Crash", "UI", "Other"]
+    assert [o.value for o in select.options] == ["1", "2", "3"]
+    panel.timer.cancel()

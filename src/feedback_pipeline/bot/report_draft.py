@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import repository as repo
+from .labels import display_label
 
 IDLE_TIMEOUT = 15 * 60  # a draft with no clicks for this long is dropped
 FORM_TIMEOUT = 60 * 60  # how long someone may spend typing in one form
@@ -74,6 +75,9 @@ class DetailField:
     short: str  # used in "Still needed: ..."
     shown_for: frozenset[str]
     required_for: frozenset[str] = frozenset()
+    hidden: frozenset[str] = (
+        frozenset()
+    )  # lowercase names not offered (display only; rows stay in the database)
 
 
 DETAILS: tuple[DetailField, ...] = (
@@ -95,7 +99,12 @@ DETAILS: tuple[DetailField, ...] = (
         "versions", "version_id", "Which game version?", "game version", frozenset({BUG}), frozenset({BUG})
     ),
     DetailField(
-        "locations", "location_id", "Where in the world? (optional)", "location", frozenset({BUG, SUGGESTION})
+        "locations",
+        "location_id",
+        "Where in the world? (optional)",
+        "location",
+        frozenset({BUG, SUGGESTION}),
+        hidden=frozenset({"longdown valley"}),  # the whole map, not a place
     ),
 )
 
@@ -157,10 +166,14 @@ class ReportDraft:
         self.__dict__.update(ReportDraft().__dict__)
 
 
-def option_pages(options: list[repo.Option]) -> list[list[tuple[str, str]]]:
+def option_pages(
+    options: list[repo.Option], hidden: frozenset[str] = frozenset()
+) -> list[list[tuple[str, str]]]:
     """Split a list into dropdowns of at most 25 choices, adding "Other / not listed"
-    unless the list already has an "other" entry. Returns [(label, value), ...] per page."""
-    choices = [(o.name, str(o.id)) for o in options]
+    unless the list already has an "other" entry. Returns [(label, value), ...] per page.
+    Labels are tidied for display; values are the ids. Names in `hidden` are left out."""
+    options = [o for o in options if o.name.strip().lower() not in hidden]
+    choices = [(display_label(o.name), str(o.id)) for o in options]
     if not any(o.name.strip().lower() == "other" for o in options):
         choices.append((UNLISTED_LABEL, UNLISTED))
     pages = max(1, math.ceil(len(choices) / SELECT_LIMIT))

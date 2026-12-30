@@ -52,7 +52,7 @@ def test_forget_clears_everything():
 
 def test_short_list_gets_other_option_on_one_page():
     pages = rd.option_pages(options(["a", "b"]))
-    assert pages == [[("a", "1"), ("b", "2"), (rd.UNLISTED_LABEL, rd.UNLISTED)]]
+    assert pages == [[("A", "1"), ("B", "2"), (rd.UNLISTED_LABEL, rd.UNLISTED)]]
 
 
 def test_list_with_its_own_other_entry_gets_no_extra():
@@ -96,3 +96,60 @@ async def test_idle_timer_can_be_cancelled():
     timer.cancel()
     await asyncio.sleep(0.04)
     assert fired == []
+
+
+def test_labels_are_tidied_but_values_stay_the_ids():
+    pages = rd.option_pages(options(["ui", "linux [unspported]", "Steamdeck"]))
+    assert pages[0][:3] == [("UI", "1"), ("Linux [Unsupported]", "2"), ("Steam Deck", "3")]
+
+
+def test_a_stored_other_entry_is_still_recognized_after_tidying():
+    pages = rd.option_pages(options(["crash", "other"]))
+    assert pages == [[("Crash", "1"), ("Other", "2")]]
+
+
+def test_hidden_names_are_left_out_but_others_keep_their_ids():
+    pages = rd.option_pages(
+        options(["Ellwood", "Longdown Valley", "Oil Rig"]), frozenset({"longdown valley"})
+    )
+    assert pages[0][:2] == [("Ellwood", "1"), ("Oil Rig", "3")]
+    assert all("Valley" not in label for label, _ in pages[0])
+
+
+SEEDED_LOCATIONS = [
+    "Crashed Ship Safe Zone", "Creek Prison", "Ellwood", "FOB Bravo", "Gladewater",
+    "Gladewater Military Camp", "Grain Valley", "Laboratory 1", "Laboratory 2", "Lawrence Creek",
+    "Longdown Port", "Longdown Valley", "Lower Bottom", "New Richland", "Oil Rig",
+    "Pacific Palm Mall", "Private Bunker", "Redacted Area", "Scavenger Safe Zone",
+    "The Aurora Astrophysical Observatory", "The Valley Safe Zone", "Tropical Shell Hotel",
+    "Valley Airfield", "West Grove", "Whitewood",
+]  # fmt: skip
+
+
+def location_field() -> rd.DetailField:
+    return next(d for d in rd.DETAILS if d.column == "location_id")
+
+
+def test_the_real_location_list_fits_one_dropdown_without_longdown_valley():
+    pages = rd.option_pages(options(SEEDED_LOCATIONS), location_field().hidden)
+    assert len(pages) == 1 and len(pages[0]) == 25
+    labels = [label for label, _ in pages[0]]
+    assert "Longdown Valley" not in labels and "Longdown Port" in labels
+    assert labels[-1] == rd.UNLISTED_LABEL
+    assert [label for label in labels if label != rd.UNLISTED_LABEL] == [
+        n for n in SEEDED_LOCATIONS if n != "Longdown Valley"
+    ]
+
+
+def test_page_values_never_repeat_across_pages():
+    pages = rd.option_pages(options([f"Place {i:02}" for i in range(40)]))
+    values = [value for page in pages for _, value in page]
+    assert len(pages) == 2 and len(values) == len(set(values))
+
+
+def test_a_draft_holds_one_location_at_most():
+    draft = full_bug()
+    draft.answers["location_id"] = 3
+    draft.answers["location_id"] = 11  # picking again replaces, never adds
+    assert [k for k in draft.answers if "location" in k] == ["location_id"]
+    assert draft.to_report().location_id == 11

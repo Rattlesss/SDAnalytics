@@ -13,6 +13,14 @@ and `-#` makes the small date line. One bullet per line, and sections are Added,
 `tests/test_changelog.py` checks the format. This log is for the maintainer and staff, so write it
 technically, and leave out anything security-related.
 
+>>> # Feedback Bot v0.7.2
+-# December 29, 2026 · pre-release
+
+## Changed
+- Display only: dropdown labels in `/report` are capitalized by the new `bot/labels.py` (`ui` is `UI`, `ui & menus` is `UI & Menus`, `enemies & ai` is `Enemies & AI`, `Steamdeck` is `Steam Deck`, `MacOS` is `macOS`). The `unspported` typo shows as `Unsupported`. Option ids, stored names and staff cards are unchanged.
+- Display only: the location dropdown hides `Longdown Valley` (the whole map). The 24 places plus `Other / not listed` now fit in one dropdown. If the list ever passes 25 it splits again, and only the latest pick stays selected.
+- Tests pin the one-location rule: a draft holds a single `location_id`.
+
 >>> # Feedback Bot v0.7.1
 -# December 29, 2026 · pre-release
 
