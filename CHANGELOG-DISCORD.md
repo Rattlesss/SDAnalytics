@@ -16,12 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
->>> # Feedback Bot v0.8.0
+>>> # Feedback Bot v0.7.3
 -# December 29, 2026 · pre-release
 
 ## Changed
 - The changelog is split in two. `CHANGELOG-DISCORD.md` keeps the Discord-ready entries and is the file the bot reads and the image ships (`CHANGELOG_PATH` in `bot/changelog.py`, `COPY` in the `Dockerfile`). Posted entries and `changelog_posts` rows are keyed by version, so nothing is reposted and no migration is needed.
-- `CHANGELOG.md` is now plain Keep a Changelog markdown for GitHub (`## [0.8.0] - 2026-12-29`, `### Changed`). `make changelog` generates it from the Discord file (`changelog_md.py`), and `tests/test_changelog_markdown.py` fails if the two differ.
+- `CHANGELOG.md` is now plain Keep a Changelog markdown for GitHub (`## [0.7.3] - 2026-12-29`, `### Changed`). `make changelog` generates it from the Discord file (`changelog_md.py`), and `tests/test_changelog_markdown.py` fails if the two differ.
 
 >>> # Feedback Bot v0.7.2
 -# December 29, 2026 · pre-release
