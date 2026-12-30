@@ -16,6 +16,14 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.8
+-# December 29, 2026 · pre-release
+
+## Changed
+- Deployment configuration, no behavior change. The updater (`deploy/update.sh`, new `deploy/verify.sh`) now deploys a release only when its tag is signed by a key listed in an allowed-signers file kept outside the checkout. The path defaults to `/etc/sdbot/allowed_signers` and `UPDATE_ALLOWED_SIGNERS` in `.env` changes it.
+- If the file is missing or the tag does not verify, the updater logs one line, changes nothing and tries again at the next run. It builds the exact commit that was verified.
+- New `deploy/SIGNING.md` explains the setup and the rollout order. Tags must be created with `git tag -s` from now on.
+
 >>> # Feedback Bot v0.7.7
 -# December 29, 2026 · pre-release
 

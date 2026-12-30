@@ -1,6 +1,6 @@
-"""Containers must not be able to reach Oracle's instance metadata service (169.254.169.254).
+"""Containers must not be able to reach the cloud instance metadata service (169.254.169.254).
 
-The server proves its identity to Oracle through that service (that is how backups reach the bucket
+The server proves its identity to the provider through that service (that is how backups reach the bucket
 with no stored keys). Only the host's backup job needs it. If the bot were ever compromised, it must
 not be able to borrow the server's identity, so a firewall rule drops container traffic to it.
 Docker rebuilds its firewall chains when it restarts, so a one-off rule would not last: this unit

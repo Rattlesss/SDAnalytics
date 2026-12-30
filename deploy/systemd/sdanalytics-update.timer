@@ -1,5 +1,5 @@
 [Unit]
-Description=SDAnalytics: Check for a new release (every 10 minutes)
+Description=SDAnalytics: Check for a new release (periodic)
 
 [Timer]
 OnBootSec=3min
