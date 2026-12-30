@@ -16,6 +16,13 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.7
+-# December 29, 2026 · pre-release
+
+## Changed
+- Report cards and `/my-data` now show what a player typed exactly as typed. Markdown, masked links like `[text](https://...)`, `<@...>` and `<#...>` text, `@everyone` and `@here`, headings, quotes and text-direction marks are escaped by the new `bot/literal.py`, which is display only: what is saved is unchanged. Plain URLs stay clickable.
+- Because the escapes take room, a very long title, description or field can now be cut a little earlier with "…". The cut never splits an escape.
+
 >>> # Feedback Bot v0.7.6
 -# December 29, 2026 · pre-release
 
