@@ -47,6 +47,7 @@ skip_covered = true
 source_paths = ["src/feedback_pipeline/"]
 only_mutate = [
     "src/feedback_pipeline/bot/announce.py",
+    "src/feedback_pipeline/bot/card_toggle.py",
     "src/feedback_pipeline/bot/changelog.py",
     "src/feedback_pipeline/bot/images.py",
     "src/feedback_pipeline/bot/literal.py",
@@ -88,5 +89,6 @@ pytest_add_cli_args_test_selection = [
     "tests/test_report_forms.py",
     "tests/test_report_panel.py",
     "tests/test_staff_card.py",
+    "tests/test_card_toggle.py",
     "tests/test_validation.py",
 ]

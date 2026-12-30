@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 # Whole names that need more than capitals. Keys are lowercase.
-_NAMES = {"steamdeck": "Steam Deck", "macos [unspported]": "macOS [Unsupported]"}
+_NAMES = {"steamdeck": "Steam Deck", "macos": "macOS", "macos [unspported]": "macOS [Unsupported]"}
 # Single words: acronyms and typos in the seed data.
 _WORDS = {"ui": "UI", "ai": "AI", "unspported": "Unsupported", "unsupported": "Unsupported"}
 _SMALL = {"and", "of", "the", "or", "in", "to"}

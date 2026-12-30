@@ -143,10 +143,20 @@ def card_text(view: discord.ui.LayoutView) -> str:
 
 
 def card_images(view: discord.ui.LayoutView) -> list[str]:
-    """The addresses of the pictures shown on a staff card."""
+    """The addresses of the pictures shown on a staff card (full-size or thumbnail)."""
+    found = []
+    for item in view.walk_children():
+        if isinstance(item, discord.ui.MediaGallery):
+            found += [str(i.media.url) for i in item.items]
+        elif isinstance(item, discord.ui.Thumbnail):
+            found.append(str(item.media.url))
+    return found
+
+
+def card_buttons(view: discord.ui.LayoutView) -> list[str]:
+    """The ids of the buttons on a staff card."""
     return [
-        str(item.media.url)
-        for gallery in view.walk_children()
-        if isinstance(gallery, discord.ui.MediaGallery)
-        for item in gallery.items
+        item.custom_id
+        for item in view.walk_children()
+        if isinstance(item, discord.ui.Button | discord.ui.DynamicItem) and item.custom_id
     ]

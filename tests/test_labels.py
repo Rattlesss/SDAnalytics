@@ -18,6 +18,8 @@ from feedback_pipeline.bot.labels import display_label
         ("windows", "Windows"),
         ("linux [unspported]", "Linux [Unsupported]"),
         ("MacOS [unspported]", "macOS [Unsupported]"),
+        ("macos", "macOS"),
+        ("MacOS", "macOS"),
         ("Steamdeck", "Steam Deck"),
         ("Other", "Other"),
         ("weapons & combat", "Weapons & Combat"),

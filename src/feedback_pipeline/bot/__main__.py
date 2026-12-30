@@ -30,11 +30,11 @@ from psycopg_pool import AsyncConnectionPool
 from ..migrate import REPO_ROOT
 from . import announce
 from . import repository as repo
+from .card_toggle import CardToggle, card_view
 from .changelog_commands import register_changelog_commands
 from .maintenance import BUSY, UPDATING, PanelRegistry, is_draining
 from .privacy_commands import register_privacy_commands
 from .report_panel import ReportPanel
-from .staff import report_card
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
@@ -70,6 +70,7 @@ class FeedbackBot(discord.Client):
         await self.reload_reference_data()
         self.refresh_reference_data.start()
         self.announce_changelog.start()
+        self.add_dynamic_items(CardToggle)  # the Full report / Collapse buttons on cards already posted
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
         self.tree.copy_global_to(guild=self.guild)
@@ -124,7 +125,7 @@ class FeedbackBot(discord.Client):
             if card.screenshot_at:
                 where = "/".join(str(part) for part in (self.guild.id, *card.screenshot_at))
                 link = f"https://discord.com/channels/{where}"
-            view = report_card(
+            view = card_view(
                 card.report_id, card.report, names, reported_at=card.created_at, screenshot_link=link
             )
             async with self.posting:

@@ -12,8 +12,8 @@ import logging
 import discord
 
 from . import repository as repo
+from .card_toggle import card_view
 from .images import BadImage, convert_image
-from .staff import report_card
 from .validation import check_image, safe_image_filename
 
 log = logging.getLogger("feedback_bot")
@@ -60,7 +60,7 @@ async def post_report_card(
                 )
                 return lost
             message = await channel.send(
-                view=report_card(report_id, report, bot.ref, file.filename if file else None),
+                view=card_view(report_id, report, bot.ref, file.filename if file else None),
                 file=file or discord.utils.MISSING,
                 # Player text is escaped already; this makes sure it can never ping.
                 allowed_mentions=discord.AllowedMentions.none(),

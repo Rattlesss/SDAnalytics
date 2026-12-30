@@ -20,6 +20,7 @@ from changelog_world import (  # noqa: F401
 from feedback_pipeline.bot import announce
 from feedback_pipeline.bot import changelog as cl
 from feedback_pipeline.bot import repository as repo
+from feedback_pipeline.bot.card_toggle import CardToggle
 
 # --- the announcer: runs at startup and every 10 minutes ------------------------------------------
 
@@ -191,6 +192,8 @@ async def test_startup_starts_the_announcer_every_ten_minutes_after_the_bot_is_r
     monkeypatch.setattr(fresh.announce_changelog, "start", lambda: started.append("announcer"))
     await fresh.setup_hook()
     assert started == ["announcer"] and fresh.announce_changelog.minutes == 10
+    # Cards posted before a restart keep working: their buttons are looked up by id.
+    assert CardToggle in fresh._connection._view_store._dynamic_items.values()
 
     async def ready():
         waited.append("ready")

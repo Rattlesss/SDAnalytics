@@ -9,7 +9,7 @@ import discord
 from fakes import card_images, card_text
 from feedback_pipeline.bot import report_draft as rd
 from feedback_pipeline.bot import repository as repo
-from feedback_pipeline.bot.staff import TEXT_LIMIT, report_card
+from feedback_pipeline.bot.staff import PREVIEW_CLIP, TEXT_LIMIT, report_card
 
 REF = repo.ReferenceData(
     bug_types=[repo.Option(1, "progression")],
@@ -185,3 +185,66 @@ def test_the_written_parts_stay_and_the_description_gives_way():
     description = text.split("### Description\n")[1].split("\n### Steps")[0]
     assert 200 <= len(description) < 4000
     assert description.endswith("…")
+
+
+# --- the short card ---------------------------------------------------------------------------
+
+
+def test_the_short_card_shows_the_four_facts_and_a_preview_not_the_whole_report():
+    text = card_text(report_card(5, _bug(), REF, expanded=False))
+    assert text.startswith("-# 🐞 Bug #5\n## Bitten by a zombie")
+    assert (
+        "**Type** Progression · **System** Enemies & AI · **Platform** Steam Deck · **Version** 0.8.0b"
+        in text
+    )
+    assert "I got bit" in text
+    for left_out in ("Location", "### ", "Steps to reproduce", "Expected", "Actual", "No bite"):
+        assert left_out not in text
+
+
+def test_a_suggestion_short_card_shows_only_its_system():
+    suggestion = repo.NewReport(title="More cars", description="Please", kind="suggestion", system_id=2)
+    text = card_text(report_card(2, suggestion, REF, expanded=False))
+    assert "**System** Enemies & AI" in text and "**Type**" not in text
+
+
+def test_a_missing_fact_shows_a_dash_on_the_short_card_too():
+    bare = repo.NewReport(title="t", description="d", bug_type_id=1)
+    assert "**System** — · **Platform** — · **Version** —" in card_text(
+        report_card(5, bare, REF, expanded=False)
+    )
+
+
+def test_the_preview_is_one_short_paragraph_however_the_report_is_written():
+    wall = _bug(description="*" * 1500)
+    spaced = _bug(description="first line\n\n\nsecond   line\n" + "word " * 200)
+    for report in (wall, spaced):
+        text = card_text(report_card(5, report, REF, expanded=False))
+        preview = text.split("\n")[-1]
+        assert len(preview) <= PREVIEW_CLIP and preview.endswith("…")
+        assert "\n\n" not in text
+    assert "first line second line word" in card_text(report_card(5, spaced, REF, expanded=False))
+
+
+def test_a_short_description_is_previewed_whole():
+    text = card_text(report_card(5, _bug(description="Just this."), REF, expanded=False))
+    assert text.endswith("Just this.") and "…" not in text
+
+
+def test_the_preview_is_the_description_not_a_placeholder():
+    text = card_text(report_card(5, _bug(description="Zombies sprint now."), REF, expanded=False))
+    assert text.endswith("Zombies sprint now.") and "XXXX" not in text
+
+
+def test_the_screenshot_is_a_thumbnail_on_the_short_card_and_absent_without_one():
+    with_picture = report_card(5, _bug(), REF, "bug-5.png", expanded=False)
+    assert card_images(with_picture) == ["attachment://bug-5.png"]
+    assert "I got bit" in card_text(with_picture) and "**Type** Progression" in card_text(with_picture)
+    assert any(isinstance(i, discord.ui.Thumbnail) for i in with_picture.walk_children())
+    assert card_images(report_card(5, _bug(), REF, expanded=False)) == []
+
+
+def test_the_short_card_is_the_same_color_and_always_far_below_the_limit():
+    view = report_card(5, _longest("*"), REF, "x.png", expanded=False)
+    assert next(iter(view.children)).accent_color == discord.Color.red()
+    assert view.content_length() < 1000

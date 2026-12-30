@@ -9,7 +9,7 @@ import io
 import pytest
 from PIL import Image
 
-from fakes import as_admin, card_images, card_text
+from fakes import as_admin, card_buttons, card_images, card_text
 from feedback_pipeline.bot import repository as repo
 from feedback_pipeline.bot.cards import SCREENSHOT_LOST, clean_screenshot, post_report_card
 from feedback_pipeline.bot.images import BadImage
@@ -216,6 +216,7 @@ async def test_screenshot_is_recorded_when_shown_in_the_card(aconn):
     filename = f"bug-{report_id}.png"  # our own name, never the uploader's
     assert card_images(bot.channel.sent[0]["view"]) == [f"attachment://{filename}"]
     assert bot.channel.sent[0]["allowed_mentions"].everyone is False  # player text can never ping
+    assert card_buttons(bot.channel.sent[0]["view"]) == [f"card:open:{report_id}"]  # posted short, openable
     row = await (
         await aconn.execute(
             "SELECT discord_channel_id, discord_message_id, filename, content_type, size_bytes "
@@ -324,6 +325,7 @@ async def test_backfill_posts_only_what_is_missing_in_order(aconn):
     assert "[Screenshot in the original post](https://discord.com/channels/1/77/88)" in cards[0]
     assert "-# Reported <t:" in cards[0]
     assert all(sent["allowed_mentions"].everyone is False for sent in channel.sent)
+    assert [card_buttons(sent["view"]) for sent in channel.sent] == [[f"card:open:{i}"] for i in ids]
     assert len(await repo.reports_missing_card(aconn, 11)) == 3  # a new channel starts empty
 
 

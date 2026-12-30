@@ -16,6 +16,20 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.14
+-# December 30, 2026 · pre-release
+
+## Added
+- A staff card starts as a short view: title, `Type`, `System`, `Platform` and `Version` (just `System` for a suggestion), a one-line preview of the description (`PREVIEW_CLIP`, 200 characters) and the screenshot as a thumbnail.
+- A `Full report` button opens the whole report in place, and `Collapse` goes back. The button id holds the mode and the report (`card:open:12`), so it works after a restart. `CardToggle` in `bot/card_toggle.py` reads that one report back, never the reporter, and redraws the card. It is registered in `setup_hook`.
+- `repository.card_on_message` returns a report only when the clicked message is that report's card.
+
+## Changed
+- New cards and `/backfill` cards are posted in the short view.
+
+## Fixed
+- The `macos` platform shows as `macOS` in dropdowns and on cards (display only).
+
 >>> # Feedback Bot v0.7.13
 -# December 30, 2026 · pre-release
 

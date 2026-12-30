@@ -250,6 +250,42 @@ async def has_report_card(conn: AsyncConnection, report_id: int, channel_id: int
 
 
 @dataclass(frozen=True)
+class Screenshot:
+    channel_id: int
+    message_id: int
+    filename: str
+
+
+@dataclass(frozen=True)
+class StoredCard:
+    report: NewReport
+    created_at: datetime
+    screenshot: Screenshot | None
+
+
+async def card_on_message(
+    conn: AsyncConnection, report_id: int, channel_id: int, message_id: int
+) -> StoredCard | None:
+    """The saved report behind a card, or None unless that exact message is that report's card."""
+    row = await (
+        await conn.execute(
+            """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
+                      r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
+                      r.actual_behavior, r.created_at,
+                      a.discord_channel_id, a.discord_message_id, a.filename
+                 FROM report_cards c
+                 JOIN reports r ON r.id = c.report_id
+                 LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
+                WHERE c.report_id = %s AND c.channel_id = %s AND c.message_id = %s""",
+            (report_id, channel_id, message_id),
+        )
+    ).fetchone()
+    if row is None:
+        return None
+    return StoredCard(NewReport(*row[0:11]), row[11], Screenshot(*row[12:15]) if row[12] else None)
+
+
+@dataclass(frozen=True)
 class MissingCard:
     report_id: int
     report: NewReport
