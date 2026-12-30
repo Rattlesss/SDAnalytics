@@ -172,7 +172,7 @@ def command(aconn):
 
 
 def test_only_people_who_can_manage_the_server_see_the_command(command):
-    assert command.default_permissions.manage_guild is True
+    assert command.default_permissions.ban_members is True
     assert command.guild_only is True
 
 

@@ -2,8 +2,9 @@
 
 Discord's own "default permissions" only choose who sees a command at first, and a server admin can
 change them in Integrations settings. So the bot checks for itself, on every command: only the
-commands listed here are open to everyone, and anything else needs Manage Server. A command added
-later is therefore staff-only until someone lists it on purpose.
+commands listed here are open to everyone, and anything else needs the Ban Members permission
+(moderators and above; administrators have every permission). A command added later is therefore
+staff-only until someone lists it on purpose.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ class StaffTree(app_commands.CommandTree):
         if command is not None and command.qualified_name in PUBLIC_COMMANDS:
             return True
         permissions = getattr(interaction.user, "guild_permissions", None)
-        if command is not None and permissions is not None and permissions.manage_guild:
+        if command is not None and permissions is not None and permissions.ban_members:
             return True
         await interaction.response.send_message(NOT_STAFF, ephemeral=True)
         return False

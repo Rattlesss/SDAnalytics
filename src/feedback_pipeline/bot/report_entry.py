@@ -92,7 +92,7 @@ def entry_view() -> discord.ui.LayoutView:
 def register_entry_commands(bot: FeedbackBot) -> None:
     @bot.tree.command(name="post-report-panel", description="Post the report buttons in a channel")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.default_permissions(ban_members=True)
     @app_commands.describe(channel="A channel nobody else can type in")
     async def post_report_panel(interaction: discord.Interaction, channel: discord.TextChannel) -> None:
         allowed = channel.permissions_for(channel.guild.me)

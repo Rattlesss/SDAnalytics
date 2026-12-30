@@ -20,13 +20,13 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Added
-- `/post-report-panel channel:` (Manage Server) posts a message with two buttons, `Report a bug` and `Suggest something`, in a channel. Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
+- `/post-report-panel channel:` (Ban Members) posts a message with two buttons, `Report a bug` and `Suggest something`, in a channel. Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
 - The command checks that the bot can view and send in that channel, and says so if everyone can still send messages there. It does not change any channel permissions; lock the channel by turning off Send Messages for @everyone.
 
 - `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
 
 ## Changed
-- Only `/my-data` and `/forget-me` are open to everyone; players report with the buttons, and `/report` is for staff. Every other command needs Manage Server, checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
+- Only `/my-data` and `/forget-me` are open to everyone; players report with the buttons, and `/report` is for staff. Every other command needs the Ban Members permission (moderators and above), checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
 - `/report` and the buttons share one function, `open_report_panel`: the same one-draft-per-person rule, the 10-draft cap and the update wait apply to both.
 
 >>> # Feedback Bot v0.7.14

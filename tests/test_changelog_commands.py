@@ -54,7 +54,7 @@ async def test_it_will_not_set_up_when_the_changelog_cannot_be_read(bot, aconn, 
 async def test_both_commands_are_for_server_managers_in_a_server_only(bot):
     for name in ("set-changelog-channel", "backfill-changelog"):
         command = bot.tree.get_command(name)
-        assert command.default_permissions.manage_guild is True and command.guild_only is True
+        assert command.default_permissions.ban_members is True and command.guild_only is True
 
 
 # --- /backfill-changelog ---------------------------------------------------------------------------------

@@ -19,7 +19,7 @@ Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Dock
   hidden metadata.
 - **Release notes:** when a new version starts, the bot posts that version's entry from `CHANGELOG-DISCORD.md` to a
   chosen channel. `/backfill-changelog` catches a new channel up.
-- **Manage Server commands:** `/set-report-channel`, `/backfill`, `/set-changelog-channel`,
+- **Staff commands (Ban Members):** `/set-report-channel`, `/backfill`, `/set-changelog-channel`,
   `/backfill-changelog`.
 
 

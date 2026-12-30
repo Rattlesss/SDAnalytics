@@ -22,10 +22,10 @@ STAFF_ONLY = {
 
 
 class _Interaction(FakeInteraction):
-    def __init__(self, command, *, manage_guild=False, member=True):
+    def __init__(self, command, *, ban_members=False, member=True):
         super().__init__()
         self.command = SimpleNamespace(qualified_name=command) if command else None
-        perms = discord.Permissions(manage_guild=manage_guild)
+        perms = discord.Permissions(ban_members=ban_members)
         self.user = SimpleNamespace(guild_permissions=perms) if member else SimpleNamespace()
 
 
@@ -55,9 +55,26 @@ async def test_a_member_without_manage_server_is_refused_with_a_private_message(
 
 @pytest.mark.parametrize("command", sorted(STAFF_ONLY))
 async def test_staff_with_manage_server_may_run_staff_commands(tree, command):
-    click = _Interaction(command, manage_guild=True)
+    click = _Interaction(command, ban_members=True)
     assert await tree.interaction_check(click) is True
     assert click.messages == []
+
+
+async def test_the_moderator_role_can_run_staff_commands_and_lower_staff_cannot(tree):
+    moderator = discord.Permissions(
+        view_channel=True, kick_members=True, ban_members=True, moderate_members=True, manage_messages=True
+    )  # what the Moderator role has: no Manage Server, no Administrator
+    junior = discord.Permissions(view_channel=True, kick_members=True, manage_messages=True)
+    for perms, allowed in ((moderator, True), (junior, False), (discord.Permissions.all(), True)):
+        click = _Interaction("backfill")
+        click.user = SimpleNamespace(guild_permissions=perms)
+        assert await tree.interaction_check(click) is allowed
+
+
+async def test_manage_server_alone_is_not_enough(tree):
+    click = _Interaction("backfill")
+    click.user = SimpleNamespace(guild_permissions=discord.Permissions(manage_guild=True))
+    assert await tree.interaction_check(click) is False
 
 
 async def test_a_command_nobody_listed_is_staff_only_by_default(tree):
@@ -83,6 +100,6 @@ def test_the_bot_uses_the_checking_tree_and_every_registered_command_is_accounte
     names = {c.name for c in bot.tree.get_commands()}
     assert names == PUBLIC_COMMANDS | STAFF_ONLY  # a new command must be added to one list on purpose
     for name in STAFF_ONLY:  # Discord hides them from everyone else too (belt and braces)
-        assert bot.tree.get_command(name).default_permissions.manage_guild is True
+        assert bot.tree.get_command(name).default_permissions.ban_members is True
     for name in PUBLIC_COMMANDS:
         assert bot.tree.get_command(name).default_permissions is None

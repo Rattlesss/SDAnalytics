@@ -4,14 +4,14 @@ Run (from the repo root, venv active, .env filled in):
     PYTHONPATH=src python -m feedback_pipeline.bot
 
 Commands:
-    /set-report-channel  -> (Manage Server) choose where report cards are posted.
-    /backfill            -> (Manage Server) post any reports missing from that channel.
+    /set-report-channel  -> (Ban Members) choose where report cards are posted.
+    /backfill            -> (Ban Members) post any reports missing from that channel.
     /set-changelog-channel, /backfill-changelog
-                         -> (Manage Server) where release notes are posted, and filling it in.
-    /report              -> (Manage Server) the private report panel. Players get the same panel from
+                         -> (Ban Members) where release notes are posted, and filling it in.
+    /report              -> (Ban Members) the private report panel. Players get the same panel from
                             the buttons /post-report-panel posts. Saved to Postgres,
                             then posted to the report channel.
-    /post-report-panel   -> (Manage Server) post two buttons (bug, suggestion) in a locked channel; each
+    /post-report-panel   -> (Ban Members) post two buttons (bug, suggestion) in a locked channel; each
                             opens the same private panel as /report.
     /my-data, /forget-me -> see, or delete, the Discord user ID the bot holds about you.
 """
@@ -151,13 +151,13 @@ class FeedbackBot(discord.Client):
 def register_commands(bot: FeedbackBot) -> None:
     @bot.tree.command(name="report", description="Report a bug or suggest an improvement (staff)")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)  # players use the buttons from /post-report-panel
+    @app_commands.default_permissions(ban_members=True)  # players use the buttons from /post-report-panel
     async def report(interaction: discord.Interaction) -> None:
         await open_report_panel(bot, interaction, None)
 
     @bot.tree.command(name="set-report-channel", description="Choose where new report cards are posted")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.default_permissions(ban_members=True)
     @app_commands.describe(channel="A private staff channel")
     async def set_report_channel(interaction: discord.Interaction, channel: discord.TextChannel) -> None:
         allowed = channel.permissions_for(channel.guild.me)
@@ -191,7 +191,7 @@ def register_commands(bot: FeedbackBot) -> None:
 
     @bot.tree.command(name="backfill", description="Post earlier reports missing from the report channel")
     @app_commands.guild_only()
-    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.default_permissions(ban_members=True)
     async def backfill(interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         channel = await bot.report_channel()
