@@ -68,10 +68,13 @@ decisions and the responsibility for the result are the maintainer's.
 ```bash
 cp .env.example .env                     # then set POSTGRES_PASSWORD (and the matching DATABASE_URL)
 docker compose up -d                      # Postgres on localhost:5433 (set POSTGRES_PASSWORD in .env first)
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
 PYTHONPATH=src .venv/bin/python -m feedback_pipeline.migrate
 make check                                # the full suite; uses throwaway databases
 ```
+Dependencies are locked with hashes. To change one, edit `requirements.in` (the bot) or `requirements-dev.in`
+(the tools), then run `make lock` (it needs `pip-tools` in a throwaway venv; the Makefile says how) and commit both files.
+
 To run the bot, fill in the `DISCORD_*` values in `.env` and start
 `PYTHONPATH=src .venv/bin/python -m feedback_pipeline.bot`. Migrations are numbered files in
 `db/migrations/`; an applied one is never edited, and the runner refuses to continue if one changes.

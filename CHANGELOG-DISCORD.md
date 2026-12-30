@@ -16,6 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.9
+-# December 29, 2026 · pre-release
+
+## Changed
+- Build configuration, no behavior change. Dependencies are listed in `requirements.in` and `requirements-dev.in` and resolved by the new `make lock` into exact, hashed `requirements.txt` and `requirements-dev.txt`. The `Dockerfile` installs with `--require-hashes --no-deps`, CI installs the dev lock the same way, and the base images in the `Dockerfile` and compose files carry digests.
+
 >>> # Feedback Bot v0.7.8
 -# December 29, 2026 · pre-release
 

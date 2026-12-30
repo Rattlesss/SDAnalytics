@@ -24,7 +24,9 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 - Secrets live in `.env` only (gitignored). Never commit tokens. Use a **separate bot token and test
   server** for development; never run two bots on one token.
 - Treat all user text as untrusted. No f-string SQL (use parameters). Don't render user text as pings.
-- Don't add dependencies lightly; each one is attack surface.
+- Don't add dependencies lightly; each one is attack surface. Edit `requirements.in` or `requirements-dev.in`,
+  then `make lock`; the `.txt` files are hash-pinned locks and the image installs with `--require-hashes`.
+  Base images in the `Dockerfile` and compose files are pinned by digest (Dependabot bumps them).
 
 ## How we work
 - **Test first.** Write or extend the failing test, then the code. Fixes get a regression test.
