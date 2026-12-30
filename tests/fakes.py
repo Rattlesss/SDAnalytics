@@ -108,13 +108,21 @@ def full_bug() -> rd.ReportDraft:
 
 
 def make_ref(locations=25):
+    places = [
+        repo.Option(i, f"{chr(65 + i % 26)} town {i}", ("civilian", "military", "survivor")[i % 3])
+        for i in range(1, locations + 1)
+    ]
     return repo.ReferenceData(
-        bug_types=options(["crash", "ui", "other"]),
-        systems=options([f"system {i}" for i in range(14)]),
-        platforms=options(["windows", "linux", "other"]),
-        versions=options(["0.8.0b", "0.8.0"]),
-        locations=options(sorted(f"{chr(65 + i % 26)} town {i}" for i in range(locations))),
+        bug_types=options(["Crash or freeze", "Visual glitch", "Other"]),
+        systems=options([f"System {i}" for i in range(14)]),
+        platforms=options(["Linux", "Windows", "Other"]),
+        versions=options(["0.8.0c", "0.8.0b"]),
+        locations=repo.sorted_options(places),
     )
+
+
+def selects(panel):
+    return [i for i in panel.walk_children() if isinstance(i, discord.ui.Select)]
 
 
 def png_bytes(size=(8, 8), color="red") -> bytes:

@@ -14,10 +14,10 @@ from feedback_pipeline.bot.staff import FACT_CLIP, PREVIEW_CLIP, TEXT_LIMIT, rep
 GAP = "\u2003·\u2003"  # an em space either side of the dot: the facts are spread out, not smushed
 
 REF = repo.ReferenceData(
-    bug_types=[repo.Option(1, "progression")],
-    systems=[repo.Option(2, "enemies & ai")],
-    locations=[repo.Option(3, "the aurora astrophysical observatory")],
-    platforms=[repo.Option(4, "steamdeck")],
+    bug_types=[repo.Option(1, "Progress or save lost")],
+    systems=[repo.Option(2, "Enemies & AI")],
+    locations=[repo.Option(3, "Astral Observatory")],
+    platforms=[repo.Option(4, "Steam Deck")],
     versions=[repo.Option(5, "0.8.0b")],
 )
 
@@ -77,14 +77,14 @@ def test_the_title_block_names_the_kind_and_number():
     assert text.startswith("-# 🐞 Bug #5\n## Bitten by a zombie")
 
 
-def test_names_read_like_the_dropdowns_not_like_the_database():
+def test_names_are_shown_exactly_as_stored():
     text = card_text(report_card(5, _bug(), REF))
     for line in (
-        "**Type** · Progression",
+        "**Type** · Progress or save lost",
         "**System** · Enemies & AI",
         "**Platform** · Steam Deck",
         "**Version** · 0.8.0b",
-        "**Location** · The Aurora Astrophysical Observatory",
+        "**Location** · Astral Observatory",
     ):
         assert line in text
 
@@ -93,11 +93,11 @@ def test_the_details_block_is_exactly_one_line_per_fact():
     text = card_text(report_card(5, _bug(), REF))
     assert (
         "### Details\n"
-        "**Type** · Progression\n"
+        "**Type** · Progress or save lost\n"
         "**System** · Enemies & AI\n"
         "**Platform** · Steam Deck\n"
         "**Version** · 0.8.0b\n"
-        "**Location** · The Aurora Astrophysical Observatory\n"
+        "**Location** · Astral Observatory\n"
     ) in text + "\n"
     suggestion = repo.NewReport(title="t", description="d", kind="suggestion", system_id=2)
     assert (
@@ -198,7 +198,7 @@ def test_the_short_card_shows_the_four_facts_and_a_preview_not_the_whole_report(
     assert (
         GAP.join(
             [
-                "**Type** Progression",
+                "**Type** Progress or save lost",
                 "**System** Enemies & AI",
                 "**Platform** Steam Deck",
                 "**Version** 0.8.0b",
@@ -248,7 +248,9 @@ def test_the_preview_is_the_description_not_a_placeholder():
 def test_the_screenshot_is_a_thumbnail_on_the_short_card_and_absent_without_one():
     with_picture = report_card(5, _bug(), REF, "bug-5.png", expanded=False)
     assert card_images(with_picture) == ["attachment://bug-5.png"]
-    assert "I got bit" in card_text(with_picture) and "**Type** Progression" in card_text(with_picture)
+    assert "I got bit" in card_text(with_picture) and "**Type** Progress or save lost" in card_text(
+        with_picture
+    )
     assert any(isinstance(i, discord.ui.Thumbnail) for i in with_picture.walk_children())
     assert card_images(report_card(5, _bug(), REF, expanded=False)) == []
 
@@ -261,29 +263,30 @@ def test_the_short_card_is_the_same_color_and_always_far_below_the_limit():
 
 def test_the_facts_are_spread_out_and_stay_on_one_line_even_with_long_names():
     long_names = repo.ReferenceData(
-        bug_types=[repo.Option(1, "performance")],
-        systems=[repo.Option(2, "inventory & containers")],
-        platforms=[repo.Option(4, "steamdeck")],
+        bug_types=[repo.Option(1, "Doesn't work as intended")],
+        systems=[repo.Option(2, "x" * 40)],
+        platforms=[repo.Option(4, "Steam Deck")],
         versions=[repo.Option(5, "0.8.0b")],
     )
     facts = card_text(report_card(5, _bug(), long_names, expanded=False)).splitlines()[2]
     assert "\n" not in facts and GAP in facts
-    assert "**System** Inventory & C…" in facts  # cut to FACT_CLIP characters, with a dash of ellipsis
-    assert "**Platform** Steam Deck" in facts  # short enough to stay whole
+    assert "**Type** Doesn't work as intended" in facts  # the longest real choice is never cut
+    assert "**System** " + "x" * (FACT_CLIP - 1) + "…" in facts  # odd values are cut, with an ellipsis
+    assert "**Platform** Steam Deck" in facts
     assert all(len(part.split("** ", 1)[1]) <= FACT_CLIP for part in facts.split(GAP))
 
 
 def test_the_full_report_keeps_the_whole_name_of_a_long_option():
-    long_names = repo.ReferenceData(systems=[repo.Option(2, "inventory & containers")])
-    assert "**System** · Inventory & Containers" in card_text(report_card(5, _bug(), long_names))
+    long_names = repo.ReferenceData(systems=[repo.Option(2, "x" * 40)])
+    assert "**System** · " + "x" * 40 in card_text(report_card(5, _bug(), long_names))
 
 
 def test_a_value_exactly_at_the_limit_is_not_cut_and_a_cut_never_leaves_a_space_before_the_dots():
+    exact = "a" * FACT_CLIP
     names = repo.ReferenceData(
-        systems=[repo.Option(2, "abcdefghijklmn"), repo.Option(3, "inventory ab cdef")],
+        systems=[repo.Option(2, exact), repo.Option(3, "a" * (FACT_CLIP - 2) + " bcd")],
     )
-    assert len("Abcdefghijklmn") == FACT_CLIP
     whole = card_text(report_card(5, _bug(system_id=2), names, expanded=False))
-    assert "**System** Abcdefghijklmn" + GAP in whole
+    assert f"**System** {exact}" + GAP in whole
     cut = card_text(report_card(5, _bug(system_id=3), names, expanded=False))
-    assert "**System** Inventory Ab…" + GAP in cut
+    assert "**System** " + "a" * (FACT_CLIP - 2) + "…" + GAP in cut

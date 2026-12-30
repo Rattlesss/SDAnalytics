@@ -246,7 +246,7 @@ async def test_report_channel_is_looked_up_and_missing_one_is_none(bot, aconn):
 
 async def test_reference_data_reloads_from_the_database(bot):
     await bot.reload_reference_data()
-    assert len(bot.ref.systems) == 14
+    assert len(bot.ref.systems) == 11
 
 
 async def test_failed_refresh_keeps_the_old_reference_data(bot, monkeypatch):

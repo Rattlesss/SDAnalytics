@@ -8,13 +8,11 @@ Drafts live only in memory and are dropped after IDLE_TIMEOUT without any clicks
 from __future__ import annotations
 
 import asyncio
-import math
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from . import repository as repo
-from .labels import display_label
 
 IDLE_TIMEOUT = 15 * 60  # a draft with no clicks for this long is dropped
 FORM_TIMEOUT = 60 * 60  # how long someone may spend typing in one form
@@ -34,7 +32,6 @@ DAILY_WINDOW_HOURS = 24
 
 UNLISTED = "unlisted"  # select value for "Other / not listed"
 UNLISTED_LABEL = "Other / not listed"
-SELECT_LIMIT = 25  # Discord's maximum options per dropdown
 SCREENSHOT_NAME = "screenshot"
 
 BUG, SUGGESTION = "bug", "suggestion"
@@ -89,20 +86,18 @@ class DetailField:
     short: str  # used in "Still needed: ..."
     shown_for: frozenset[str]
     required_for: frozenset[str] = frozenset()
-    hidden: frozenset[str] = (
-        frozenset()
-    )  # lowercase names not offered (display only; rows stay in the database)
 
 
+# The dropdowns on the Details page, in the order they are asked.
 DETAILS: tuple[DetailField, ...] = (
     DetailField(
-        "bug_types", "bug_type_id", "What kind of bug is it?", "bug type", frozenset({BUG}), frozenset({BUG})
+        "bug_types", "bug_type_id", "What went wrong?", "what went wrong", frozenset({BUG}), frozenset({BUG})
     ),
     DetailField(
         "systems",
         "system_id",
-        "Which part of the game?",
-        "part of the game",
+        "Where in the game?",
+        "where in the game",
         frozenset({BUG, SUGGESTION}),
         frozenset({BUG}),
     ),
@@ -112,14 +107,16 @@ DETAILS: tuple[DetailField, ...] = (
     DetailField(
         "versions", "version_id", "Which game version?", "game version", frozenset({BUG}), frozenset({BUG})
     ),
-    DetailField(
-        "locations",
-        "location_id",
-        "Where in the world? (optional)",
-        "location",
-        frozenset({BUG, SUGGESTION}),
-        hidden=frozenset({"longdown valley"}),  # the whole map, not a place
-    ),
+)
+
+# The place has its own page: three lists, one answer. It is never required.
+LOCATION = DetailField(
+    "locations", "location_id", "Where did it happen?", "place", frozenset({BUG, SUGGESTION})
+)
+LOCATION_GROUPS = (
+    ("civilian", "Cities & Civilian Locations"),
+    ("military", "Military & Government"),
+    ("survivor", "Survivor Areas & Safe Zones"),
 )
 
 
@@ -145,12 +142,13 @@ class ReportDraft:
     def details_done(self) -> bool:
         return all(f.column in self.answers for f in self.details() if self.kind in f.required_for)
 
-    def missing(self) -> list[str]:
-        needed = [] if self.described else ["a description"]
-        needed += [
+    def missing_details(self) -> list[str]:
+        return [
             f.short for f in self.details() if self.kind in f.required_for and f.column not in self.answers
         ]
-        return needed
+
+    def missing(self) -> list[str]:
+        return ([] if self.described else ["a description"]) + self.missing_details()
 
     @property
     def ready(self) -> bool:
@@ -159,7 +157,7 @@ class ReportDraft:
     def to_report(self) -> repo.NewReport:
         # Only the fields shown for this kind are kept, so switching Bug -> Suggestion
         # can't smuggle bug-only answers into a suggestion.
-        shown = {f.column for f in self.details()}
+        shown = {f.column for f in self.details()} | {LOCATION.column}
         ids: dict[str, Any] = {c: v for c, v in self.answers.items() if c in shown}
         if self.kind == SUGGESTION:
             return repo.NewReport(
@@ -180,25 +178,14 @@ class ReportDraft:
         self.__dict__.update(ReportDraft().__dict__)
 
 
-def option_pages(
-    options: list[repo.Option], hidden: frozenset[str] = frozenset()
-) -> list[list[tuple[str, str]]]:
-    """Split a list into dropdowns of at most 25 choices, adding "Other / not listed"
-    unless the list already has an "other" entry. Returns [(label, value), ...] per page.
-    Labels are tidied for display; values are the ids. Names in `hidden` are left out."""
-    options = [o for o in options if o.name.strip().lower() not in hidden]
-    choices = [(display_label(o.name), str(o.id)) for o in options]
+def dropdown_choices(options: list[repo.Option]) -> list[tuple[str, str]]:
+    """[(label, value)] for one dropdown: the names as stored, the ids as values, plus
+    "Other / not listed" unless the list already has its own "Other". The database tests
+    keep every list under Discord's 25-choice limit."""
+    choices = [(o.name, str(o.id)) for o in options]
     if not any(o.name.strip().lower() == "other" for o in options):
         choices.append((UNLISTED_LABEL, UNLISTED))
-    pages = max(1, math.ceil(len(choices) / SELECT_LIMIT))
-    size = math.ceil(len(choices) / pages)
-    return [choices[i : i + size] for i in range(0, len(choices), size)] or [[]]
-
-
-def page_range(page: list[tuple[str, str]]) -> str:
-    """The first and last initial on a dropdown page, e.g. "A-F"."""
-    names = [label for label, value in page if value != UNLISTED]
-    return f"{names[0][0].upper()}-{names[-1][0].upper()}" if names else ""
+    return choices
 
 
 # ---------------------------------------------------------------------------

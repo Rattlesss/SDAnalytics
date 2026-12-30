@@ -15,7 +15,6 @@ from datetime import datetime
 
 import discord
 
-from .labels import display_label
 from .literal import literal_clip
 from .repository import NewReport, ReferenceData
 
@@ -30,7 +29,7 @@ TEXT_LIMIT = 4000
 TITLE_CLIP = 150
 STEPS_CLIP, EXPECTED_CLIP, ACTUAL_CLIP = 700, 400, 400
 MIN_DESCRIPTION = 200  # never leave the description empty, whatever the other parts add up to
-FACT_CLIP = 14  # a fact's value is cut to this on the short card, so the four stay on one line
+FACT_CLIP = 24  # the longest real choice ("Doesn't work as intended") fits whole; this only guards odd values
 FACT_GAP = "\u2003·\u2003"  # em spaces round the dot spread the facts out
 PREVIEW_CLIP = 200  # the short view shows this much of the description, on one line
 
@@ -52,7 +51,7 @@ def _name(ref: ReferenceData, kind: str, option_id: int | None) -> str:
     if option_id is None:
         return NONE
     option = ref.get(kind, option_id)
-    return display_label(option.name) if option else NONE
+    return option.name if option else NONE
 
 
 def _cut(value: str) -> str:

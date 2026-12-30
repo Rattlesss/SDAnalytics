@@ -59,27 +59,6 @@ def test_clip_keeps_text_up_to_the_limit_and_cuts_one_over_with_an_ellipsis():
     assert len(rd.clip("x" * 100, 10)) == 10
 
 
-@pytest.mark.parametrize(
-    "labels, expected",
-    [
-        (["Apple", "Mango", "Zebra"], "A-Z"),
-        (["apple", "zebra"], "A-Z"),  # always capitals
-        (["Bob", "Alice"], "B-A"),  # first and last on the page, not sorted
-        (["Solo"], "S-S"),
-        (["Alpha", "Omega", "Zulu"], "A-Z"),  # first letters, not second
-        ([], ""),
-    ],
-)
-def test_a_dropdown_page_is_labeled_with_its_first_and_last_initial(labels, expected):
-    assert rd.page_range([(label, str(n)) for n, label in enumerate(labels)]) == expected
-
-
-def test_the_other_choice_is_left_out_of_the_page_label():
-    page = [("Apple", "1"), ("Zebra", "2"), (rd.UNLISTED_LABEL, rd.UNLISTED)]
-    assert rd.page_range(page) == "A-Z"
-    assert rd.page_range([(rd.UNLISTED_LABEL, rd.UNLISTED)]) == ""
-
-
 # --- what is still needed, and the report that comes out --------------------------------------------------
 
 

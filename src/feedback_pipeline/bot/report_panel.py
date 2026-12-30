@@ -35,17 +35,19 @@ from .report_draft import (
     STALE_GRACE,
     SUBMIT_COOLDOWN,
     SUGGESTION,
-    UNLISTED,
-    DetailField,
     IdleTimer,
     ReportDraft,
-    clip,
-    draft_note,
-    option_pages,
-    page_range,
     start_subtext,
 )
 from .report_forms import BugDescriptionModal, ScreenshotModal, SuggestionDescriptionModal
+from .report_pages import (
+    PAGE_DETAILS,
+    PAGE_LOCATION,
+    PAGE_REPORT,
+    render_checklist_page,
+    render_details_page,
+    render_location_page,
+)
 from .staff import report_label
 
 log = logging.getLogger("feedback_bot")
@@ -70,6 +72,7 @@ class ReportPanel(discord.ui.LayoutView):
         self.bot = bot
         self.user_id = user_id
         self.draft = draft or ReportDraft()
+        self.page = PAGE_REPORT  # report (the checklist) | details | location
         self.state = "active"  # active | expired | replaced | cancelled | submitted
         self.is_staff = False  # set by whoever opens the panel; staff are not held to the daily limit
         self.notice: str | None = None  # one-off message shown in the panel (e.g. bad image)
@@ -127,8 +130,12 @@ class ReportPanel(discord.ui.LayoutView):
         self.clear_items()
         if self.draft.kind is None:
             self._render_choose()
+        elif self.page == PAGE_DETAILS:
+            render_details_page(self)
+        elif self.page == PAGE_LOCATION:
+            render_location_page(self)
         else:
-            self._render_checklist()
+            render_checklist_page(self)
 
     def _button(
         self, label: str, callback, style=discord.ButtonStyle.secondary, **kwargs
@@ -156,108 +163,6 @@ class ReportPanel(discord.ui.LayoutView):
         )
         self.add_item(discord.ui.ActionRow(self._button("Cancel", self._cancel, discord.ButtonStyle.danger)))
 
-    def _render_checklist(self) -> None:
-        d = self.draft
-        is_bug = d.kind == BUG
-        done, todo = "✅", "⚪"
-        container: discord.ui.Container[ReportPanel] = discord.ui.Container()
-
-        heading = "## 🐞 Report a bug" if is_bug else "## 💡 Suggest something"
-        container.add_item(
-            discord.ui.TextDisplay(f"{heading}\nFill in each part, in any order, then press **Submit**.")
-        )
-        container.add_item(discord.ui.Separator())
-
-        # 1. Description
-        if d.described:
-            summary = f"{done} **{clip(d.title or "", 80)}**\n{clip(d.description or "", 180)}"
-        else:
-            what = (
-                "what went wrong and how to make it happen" if is_bug else "your idea and why it would help"
-            )
-            summary = f"{todo} **Describe it**\nA title, and {what}."
-        container.add_item(
-            discord.ui.Section(
-                discord.ui.TextDisplay(summary),
-                accessory=self._button(
-                    "Edit" if d.described else "Write it up",
-                    self._open_describe,
-                    discord.ButtonStyle.secondary if d.described else discord.ButtonStyle.primary,
-                    emoji="✏️",
-                ),
-            )
-        )
-        container.add_item(discord.ui.Separator())
-
-        # 2. Details (dropdowns)
-        mark = done if d.details_done() else todo
-        container.add_item(discord.ui.TextDisplay(f"{mark} **Details**"))
-        for detail in d.details():
-            options = getattr(self.bot.ref, detail.ref_kind)
-            pages = option_pages(options, detail.hidden)
-            current = d.answers.get(detail.column, ...)  # ... = not answered
-            current_value = UNLISTED if current is None else (str(current) if current is not ... else None)
-            for page in pages:
-                placeholder = detail.label if len(pages) == 1 else f"{detail.label} · {page_range(page)}"
-                select: discord.ui.Select[ReportPanel] = discord.ui.Select(
-                    placeholder=placeholder[:150],
-                    min_values=0 if d.kind not in detail.required_for else 1,
-                    max_values=1,
-                    options=[
-                        discord.SelectOption(label=label[:100], value=value, default=value == current_value)
-                        for label, value in page
-                    ],
-                )
-                select.callback = self._make_select_callback(detail, select)  # type: ignore[method-assign]  # discord.py's documented way
-                container.add_item(discord.ui.ActionRow(select))
-
-        # 3. Screenshot (bugs only)
-        if is_bug:
-            container.add_item(discord.ui.Separator())
-            if d.screenshot:
-                container.add_item(
-                    discord.ui.Section(
-                        discord.ui.TextDisplay(
-                            f"{done} **Screenshot**\nAttached. Hidden data has been removed."
-                        ),
-                        accessory=discord.ui.Thumbnail(f"attachment://{self.screenshot_filename()}"),
-                    )
-                )
-                container.add_item(
-                    discord.ui.ActionRow(
-                        self._button("Replace", self._open_screenshot, emoji="🖼️"),
-                        self._button("Remove", self._remove_screenshot),
-                    )
-                )
-            else:
-                container.add_item(
-                    discord.ui.Section(
-                        discord.ui.TextDisplay(f"{todo} **Screenshot** (optional)\nOne image, up to 8 MB."),
-                        accessory=self._button("Add", self._open_screenshot, emoji="🖼️"),
-                    )
-                )
-
-        if self.notice:
-            container.add_item(discord.ui.TextDisplay(f"⚠️ {self.notice}"))
-        container.add_item(discord.ui.Separator())
-        if not d.ready:
-            container.add_item(discord.ui.TextDisplay(f"-# Still needed: {', '.join(d.missing())}."))
-        container.add_item(discord.ui.TextDisplay(draft_note()))
-        self.add_item(container)
-
-        self.add_item(
-            discord.ui.ActionRow(
-                self._button(
-                    f"Submit {report_label(BUG if is_bug else SUGGESTION).lower()}",
-                    self._submit,
-                    discord.ButtonStyle.success,
-                    disabled=not d.ready,
-                ),
-                self._button("Back", self._back),
-                self._button("Cancel", self._cancel, discord.ButtonStyle.danger),
-            )
-        )
-
     def screenshot_filename(self) -> str:
         image_type = self.draft.screenshot[1] if self.draft.screenshot else "image/png"
         return f"{SCREENSHOT_NAME}.{'jpg' if image_type == 'image/jpeg' else 'png'}"
@@ -277,34 +182,32 @@ class ReportPanel(discord.ui.LayoutView):
     async def _choose_bug(self, interaction: discord.Interaction) -> None:
         self.touch(interaction)
         self.draft.kind = BUG
+        self.page = PAGE_REPORT
         await self.refresh(interaction)
 
     async def _choose_suggestion(self, interaction: discord.Interaction) -> None:
         self.touch(interaction)
         self.draft.kind = SUGGESTION
+        self.page = PAGE_REPORT
         await self.refresh(interaction)
 
     async def _back(self, interaction: discord.Interaction) -> None:
         self.touch(interaction)
         self.draft.kind = None  # what was typed is kept, in case they come back
+        self.page = PAGE_REPORT
         await self.refresh(interaction)
 
     async def _cancel(self, interaction: discord.Interaction) -> None:
         self._finish("cancelled")
         await interaction.response.edit_message(view=notice_view(CANCELLED), attachments=[])
 
-    def _make_select_callback(self, detail: DetailField, select: discord.ui.Select):
-        async def _picked(interaction: discord.Interaction) -> None:
+    def _open_page(self, page: str):
+        async def go(interaction: discord.Interaction) -> None:
             self.touch(interaction)
-            if not select.values:
-                self.draft.answers.pop(detail.column, None)
-            elif select.values[0] == UNLISTED:
-                self.draft.answers[detail.column] = None
-            else:
-                self.draft.answers[detail.column] = int(select.values[0])
+            self.page = page
             await self.refresh(interaction)
 
-        return _picked
+        return go
 
     async def _open_describe(self, interaction: discord.Interaction) -> None:
         self.touch(interaction, FORM_TIMEOUT)  # typing sends no events: don't expire meanwhile

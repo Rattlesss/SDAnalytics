@@ -99,7 +99,7 @@ async def test_closing_a_card_goes_back_to_the_short_view(aconn):
 
 
 async def test_the_card_is_rebuilt_from_the_saved_report_with_tidy_names(aconn):
-    (mac,) = await (await aconn.execute("SELECT id FROM platforms WHERE name = 'macos'")).fetchone()
+    (mac,) = await (await aconn.execute("SELECT id FROM platforms WHERE name = 'macOS'")).fetchone()
     report_id = await _saved_card(aconn, platform_id=mac)
     click = _Click(aconn)
     await CardToggle("open", report_id).callback(click)

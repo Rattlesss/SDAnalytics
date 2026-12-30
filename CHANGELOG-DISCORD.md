@@ -16,6 +16,24 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.16
+-# December 30, 2026 · pre-release
+
+## Added
+- Migration `011_report_form_choices.sql` adds an `active` flag to `bug_types`, `systems`, `locations`, `platforms` and `versions` (the form offers only active rows; retired rows stay so old reports keep their labels) and `locations.category` (`civilian`, `military`, `survivor`). The `dashboard_reports` view gains `location_group`, still with no reporter columns.
+- 18 new places and Version `0.8.0c`. The place list now matches the game's in-game names (for example `Astral Observatory`, `Classified Area`, `Longdown Valley Resort`), and `0.8` is retired.
+- The report panel is three pages in one message: a short checklist, a `Details` page and a `Location` page, each with a back button (`bot/report_pages.py`). The checklist shows a one-line summary of what was picked.
+- The `Location` page has one dropdown per group, says to pick one place, shows `You picked: <place>`, and has a `Clear` button. A new pick replaces the old one.
+
+## Changed
+- The two overlapping questions are now `What went wrong?` (eight choices, such as Crash or freeze, Lag or low FPS and Visual glitch, ending in Other) and `Where in the game?` (Base Building, Combat & Weapons, Crafting, Enemies & AI, Inventory & Items, Menus & Settings, Survival, Trading, Vehicles, World & Exploration, Other). `bug_type_id` and `system_id` keep their names.
+- Dropdowns are A to Z with `Other` last, and versions are newest first (`sorted_options` in `bot/repository.py`).
+- Names are stored with proper capitals (`Steam Deck`, `macOS`), so the tidy-up code is gone.
+- `FACT_CLIP` on the short staff card is 24 so the longest choice shows whole.
+
+## Removed
+- `bot/labels.py` (`display_label`) and the hidden-location list.
+
 >>> # Feedback Bot v0.7.15
 -# December 30, 2026 · pre-release
 

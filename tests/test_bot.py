@@ -50,7 +50,9 @@ def test_blank_to_none():
 
 
 def test_card_has_details_and_no_reporter_identity():
-    ref = repo.ReferenceData(bug_types=[repo.Option(1, "crash")], systems=[repo.Option(2, "vehicles")])
+    ref = repo.ReferenceData(
+        bug_types=[repo.Option(1, "Crash or freeze")], systems=[repo.Option(2, "Vehicles")]
+    )
     bug = repo.NewReport(
         title="Car explodes",
         description="It explodes",
@@ -62,7 +64,11 @@ def test_card_has_details_and_no_reporter_identity():
     text = card_text(view)
 
     assert "-# 🐞 Bug #42\n## Car explodes" in text
-    assert "**Type** · Crash" in text and "**System** · Vehicles" in text and "**Location** · —" in text
+    assert (
+        "**Type** · Crash or freeze" in text
+        and "**System** · Vehicles" in text
+        and "**Location** · —" in text
+    )
     assert "### Steps to reproduce\n1. drive" in text
     assert "### Expected\n—" in text
     assert card_images(view) == ["attachment://shot.png"]
@@ -86,8 +92,8 @@ def test_report_command_replaces_bug():
 
 async def test_reference_data_loads_seeds(aconn):
     ref = await repo.load_reference_data(aconn)
-    assert len(ref.systems) == 14 and len(ref.locations) == 25
-    assert [v.name for v in ref.versions] == ["0.8.0b", "0.8.0"]  # supported only, newest first
+    assert len(ref.systems) == 11 and len(ref.locations) == 43
+    assert [v.name for v in ref.versions] == ["0.8.0c", "0.8.0b", "0.8.0"]  # offered only, newest first
     assert ref.get("systems", ref.systems[0].id) == ref.systems[0]
 
 

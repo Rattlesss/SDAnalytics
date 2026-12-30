@@ -15,6 +15,7 @@ from psycopg import AsyncConnection
 class Option:
     id: int
     name: str
+    group: str | None = None  # only places have one: civilian, military or survivor
 
 
 @dataclass
@@ -34,22 +35,28 @@ class ReferenceData:
 
 async def _options(conn: AsyncConnection, sql: str) -> list[Option]:
     rows = await (await conn.execute(sql)).fetchall()
-    return [Option(r[0], r[1]) for r in rows]
+    return [Option(*r) for r in rows]
+
+
+def sorted_options(options: list[Option]) -> list[Option]:
+    """A to Z ignoring capitals, with "Other" always last."""
+    return sorted(options, key=lambda o: (o.name.lower() == "other", o.name.lower()))
 
 
 async def load_reference_data(conn: AsyncConnection) -> ReferenceData:
+    """What the form offers: only choices that are still `active`, in the order people read them."""
+
     return ReferenceData(
-        bug_types=await _options(conn, "SELECT id, name FROM bug_types ORDER BY id"),
-        systems=await _options(conn, "SELECT id, name FROM systems WHERE retired_in IS NULL ORDER BY name"),
-        locations=await _options(
-            conn, "SELECT id, name FROM locations WHERE retired_in IS NULL ORDER BY name"
+        bug_types=sorted_options(await _options(conn, "SELECT id, name FROM bug_types WHERE active")),
+        systems=sorted_options(await _options(conn, "SELECT id, name FROM systems WHERE active")),
+        locations=sorted_options(
+            await _options(conn, "SELECT id, name, category FROM locations WHERE active")
         ),
-        # Unsupported platforms are still selectable; the dashboard can filter them.
-        platforms=await _options(conn, "SELECT id, name FROM platforms ORDER BY id"),
-        # Newest supported version first.
+        platforms=sorted_options(await _options(conn, "SELECT id, name FROM platforms WHERE active")),
+        # Newest version first: that is the one most reports are about.
         versions=await _options(
             conn,
-            "SELECT id, label FROM versions WHERE supported ORDER BY released_on DESC NULLS LAST, id DESC",
+            "SELECT id, label FROM versions WHERE active ORDER BY released_on DESC NULLS LAST, id DESC",
         ),
     )
 
@@ -336,7 +343,7 @@ async def load_all_names(conn: AsyncConnection) -> ReferenceData:
     return ReferenceData(
         bug_types=await _options(conn, "SELECT id, name FROM bug_types"),
         systems=await _options(conn, "SELECT id, name FROM systems"),
-        locations=await _options(conn, "SELECT id, name FROM locations"),
+        locations=await _options(conn, "SELECT id, name, category FROM locations"),
         platforms=await _options(conn, "SELECT id, name FROM platforms"),
         versions=await _options(conn, "SELECT id, label FROM versions"),
     )

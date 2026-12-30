@@ -64,11 +64,11 @@ def purge(db, *args) -> int:
 def test_platform_names_cleaned_up(db):
     rows = db.execute("SELECT name, supported FROM platforms ORDER BY id").fetchall()
     assert rows == [
-        ("windows", True),
-        ("linux", False),
-        ("macos", False),
-        ("steamdeck", True),
-        ("other", True),
+        ("Windows", True),
+        ("Linux", False),
+        ("macOS", False),
+        ("Steam Deck", True),
+        ("Other", True),
     ]
 
 
@@ -267,20 +267,20 @@ def test_seed_counts(db):
         "SELECT (SELECT count(*) FROM systems), (SELECT count(*) FROM locations), "
         "(SELECT count(*) FROM versions)"
     ).fetchone()
-    assert counts == (14, 25, 3)
+    assert counts == (14, 43, 4)  # retired choices stay, so old reports keep their meaning
 
 
 def test_only_stable_versions_are_supported(db):
     rows = db.execute("SELECT label FROM versions WHERE supported ORDER BY released_on").fetchall()
-    assert [r[0] for r in rows] == ["0.8.0", "0.8.0b"]
+    assert [r[0] for r in rows] == ["0.8.0", "0.8.0b", "0.8.0c"]
 
 
 def test_report_can_have_system_and_location(db):
     rid = add_report(
         db,
         kind="bug",
-        system_id=id_of(db, "systems", "name", "vehicles"),
-        location_id=id_of(db, "locations", "name", "Valley Airfield"),
+        system_id=id_of(db, "systems", "name", "Vehicles"),
+        location_id=id_of(db, "locations", "name", "Airfield"),
         version_id=id_of(db, "versions", "label", "0.8.0b"),
     )
     row = report(db, rid)
