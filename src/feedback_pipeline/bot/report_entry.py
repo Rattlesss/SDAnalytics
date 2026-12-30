@@ -14,7 +14,7 @@ from discord import app_commands
 
 from . import repository as repo
 from .maintenance import BUSY, UPDATING, is_draining
-from .report_draft import BUG, SUGGESTION
+from .report_draft import BUG, LICENSE_URL, PRIVACY_URL, SUGGESTION
 from .report_panel import ReportPanel
 
 if TYPE_CHECKING:
@@ -22,6 +22,34 @@ if TYPE_CHECKING:
 
 ENTRY_TEMPLATE = r"report:start:(?P<kind>bug|suggestion)"
 NO_PINGS = discord.AllowedMentions.none()
+
+# Retention periods are deliberately not written here: they live in the privacy policy only.
+ABOUT = (
+    "## SDAnalytics\n"
+    "SDAnalytics is SurrounDead's bug and suggestion tracker. It replaces the old report threads "
+    "with one guided form, so every report arrives complete and in the same format.\n"
+    "### Why it exists\n"
+    "Reports in threads were hard to search, compare or count. Here, each report is saved with its "
+    "type, game system, platform, version and location, plus optional steps to reproduce and a "
+    "screenshot. That lets the development team sort and filter reports, spot patterns across them, "
+    "and work out which problems affect the most players. A dashboard built on this data is planned.\n"
+    "### How it works\n"
+    "Press a button, answer a few questions, and press **Submit**. Nothing is saved until you do. "
+    "Your report goes to a private staff channel, and it shows what you wrote but never who you are.\n"
+    "### Your data\n"
+    "Your Discord ID is stored only so the report can be followed up, and it is removed after the "
+    "report is closed. The privacy policy has the details."
+)
+LINKS = (
+    "### Links & Information\n"
+    f"- [Privacy policy](<{PRIVACY_URL}>)\n"
+    f"- [Licensing rules](<{LICENSE_URL}>)\n"
+    "- See or delete your Discord ID at any time with `/my-data` and `/forget-me`"
+)
+MAKE = (
+    "### Make a report\n"
+    "Press a button below. What you write stays private to you until you press **Submit**."
+)
 
 
 async def open_report_panel(bot, interaction: discord.Interaction, kind: str | None) -> None:
@@ -75,15 +103,19 @@ class EntryButton(discord.ui.DynamicItem[discord.ui.Button], template=ENTRY_TEMP
 
 
 def entry_view() -> discord.ui.LayoutView:
+    """Three cards, like the server's welcome channel: about the bot, links, and the buttons on their own."""
     view = discord.ui.LayoutView(timeout=None)
+    grey = discord.Color.light_grey()
+    roomy = discord.SeparatorSpacing.large
+    view.add_item(discord.ui.Container(discord.ui.TextDisplay(ABOUT), accent_color=grey))
+    view.add_item(discord.ui.Container(discord.ui.TextDisplay(LINKS), accent_color=grey))
     view.add_item(
         discord.ui.Container(
-            discord.ui.TextDisplay(
-                "## Bugs & Suggestions\n"
-                "Report something that's broken, or share an idea to make the game better.\n"
-                "Press a button below. What you write is private to you until you press Submit."
-            ),
+            discord.ui.TextDisplay(MAKE),
+            discord.ui.Separator(spacing=roomy),
             discord.ui.ActionRow(EntryButton(BUG), EntryButton(SUGGESTION)),
+            discord.ui.Separator(spacing=roomy, visible=False),
+            accent_color=discord.Color.blurple(),
         )
     )
     return view

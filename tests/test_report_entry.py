@@ -12,7 +12,16 @@ from fakes import FakeBot, FakeInteraction, FakePool, card_buttons
 from feedback_pipeline.bot import maintenance as mt
 from feedback_pipeline.bot import report_panel as rp
 from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
-from feedback_pipeline.bot.report_entry import ENTRY_TEMPLATE, EntryButton, entry_view, open_report_panel
+from feedback_pipeline.bot.report_draft import LICENSE_URL, PRIVACY_URL
+from feedback_pipeline.bot.report_entry import (
+    ABOUT,
+    ENTRY_TEMPLATE,
+    LINKS,
+    MAKE,
+    EntryButton,
+    entry_view,
+    open_report_panel,
+)
 
 
 class _Click(FakeInteraction):
@@ -42,11 +51,58 @@ def test_the_message_has_a_button_for_a_bug_and_one_for_a_suggestion():
     buttons = [i.item for i in view.walk_children() if isinstance(i, EntryButton)]
     assert [str(b.emoji) for b in buttons] == ["🐞", "💡"]
     assert all(b.style == discord.ButtonStyle.primary for b in buttons)
-    assert _text(view) == (
-        "## Bugs & Suggestions\n"
-        "Report something that's broken, or share an idea to make the game better.\n"
-        "Press a button below. What you write is private to you until you press Submit."
-    )  # says where the report goes: nobody else can see the panel
+
+
+def _cards(view):
+    return [c for c in view.children if isinstance(c, discord.ui.Container)]
+
+
+def _card_text(card):
+    return "\n".join(i.content for i in card.walk_children() if isinstance(i, discord.ui.TextDisplay))
+
+
+def test_the_message_is_three_cards_about_links_and_buttons_in_that_order():
+    about, links, make = _cards(entry_view())
+    assert _card_text(about) == ABOUT
+    assert _card_text(links) == LINKS
+    assert _card_text(make) == MAKE
+    # only the last card holds the buttons, so the first two are plain reading
+    assert not [i for i in about.walk_children() if isinstance(i, discord.ui.Button | EntryButton)]
+    assert not [i for i in links.walk_children() if isinstance(i, discord.ui.Button | EntryButton)]
+    assert [i.kind for i in make.walk_children() if isinstance(i, EntryButton)] == ["bug", "suggestion"]
+
+
+def test_the_about_card_says_what_it_is_in_the_projects_words():
+    assert ABOUT.startswith("## SDAnalytics\nSDAnalytics is SurrounDead's bug and suggestion tracker.")
+    for phrase in (
+        "replaces the old report threads",
+        "dashboard built on this data is planned",
+        "never who you are",
+    ):
+        assert phrase in ABOUT
+    assert "\\" not in ABOUT + LINKS + MAKE  # real line breaks, not typed backslashes
+
+
+def test_the_links_are_the_same_pages_the_report_panel_uses_and_do_not_unfurl():
+    assert f"[Privacy policy](<{PRIVACY_URL}>)" in LINKS
+    assert f"[Licensing rules](<{LICENSE_URL}>)" in LINKS
+    assert "`/my-data`" in LINKS and "`/forget-me`" in LINKS
+    assert "days" not in ABOUT + LINKS + MAKE  # retention numbers live in the policy only
+
+
+def test_the_cards_have_their_own_colors_and_the_buttons_have_room_above_and_below():
+    about, links, make = _cards(entry_view())
+    assert about.accent_color == links.accent_color == discord.Color.light_grey()
+    assert make.accent_color == discord.Color.blurple()
+    text, above, row, below = make.children  # exactly this, in this order
+    assert isinstance(text, discord.ui.TextDisplay) and isinstance(row, discord.ui.ActionRow)
+    large = discord.SeparatorSpacing.large
+    assert (above.spacing, above.visible) == (large, True)  # a line, then space, before the buttons
+    assert (below.spacing, below.visible) == (large, False)  # space only, after them
+
+
+def test_the_whole_message_fits_discords_text_limit():
+    assert entry_view().content_length() < 4000
 
 
 def test_the_button_ids_survive_a_restart_and_only_two_kinds_exist():

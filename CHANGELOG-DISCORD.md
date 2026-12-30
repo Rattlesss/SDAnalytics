@@ -20,7 +20,7 @@ so edit this one and regenerate.
 -# December 30, 2026 · pre-release
 
 ## Added
-- `/post-report-panel channel:` (Ban Members) posts a message with two buttons, `Report a bug` and `Suggest something`, in a channel. Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
+- `/post-report-panel channel:` (Ban Members) posts one message of three cards in a channel: an About card (what SDAnalytics is, why, how it works, what is stored; `ABOUT`), a Links card (privacy policy, licensing rules, `/my-data` and `/forget-me`; `LINKS`) and a card with two buttons, `Report a bug` and `Suggest something` (`MAKE`). Each button opens the same private `/report` panel, already on that choice. The ids are `report:start:bug` and `report:start:suggestion`, so the buttons keep working after a restart (`EntryButton` in `bot/report_entry.py`).
 - The command checks that the bot can view and send in that channel, and says so if everyone can still send messages there. It does not change any channel permissions; lock the channel by turning off Send Messages for @everyone.
 
 - `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
