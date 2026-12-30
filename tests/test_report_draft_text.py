@@ -42,7 +42,7 @@ def test_the_expired_message_follows_the_idle_timeout():
     assert rd.EXPIRED.startswith(f"This draft expired after {rd.IDLE_TIMEOUT // 60} minutes")
     assert rd.EXPIRED == (
         "This draft expired after 15 minutes without activity, so it was deleted. "
-        "Run **/report** to start again."
+        "Press a report button to start again."
     )
 
 

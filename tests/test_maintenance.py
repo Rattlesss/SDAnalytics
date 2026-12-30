@@ -115,7 +115,7 @@ def test_draining_follows_the_flag_file(tmp_path):
 
 
 def test_the_updating_message_is_plain_and_kind():
-    assert "/report" in mt.UPDATING and "minute" in mt.UPDATING
+    assert "press the button again" in mt.UPDATING and "minute" in mt.UPDATING
     assert not re.search(r"\b(error|fail|broke)", mt.UPDATING, re.IGNORECASE)
 
 

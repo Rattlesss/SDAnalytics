@@ -8,8 +8,9 @@ Commands:
     /backfill            -> (Manage Server) post any reports missing from that channel.
     /set-changelog-channel, /backfill-changelog
                          -> (Manage Server) where release notes are posted, and filling it in.
-    /report              -> a private panel for reporting a bug or making a suggestion.
-                            Saved to Postgres and posted to the report channel.
+    /report              -> (Manage Server) the private report panel. Players get the same panel from
+                            the buttons /post-report-panel posts. Saved to Postgres,
+                            then posted to the report channel.
     /post-report-panel   -> (Manage Server) post two buttons (bug, suggestion) in a locked channel; each
                             opens the same private panel as /report.
     /my-data, /forget-me -> see, or delete, the Discord user ID the bot holds about you.
@@ -148,8 +149,9 @@ class FeedbackBot(discord.Client):
 # Slash commands
 # ---------------------------------------------------------------------------
 def register_commands(bot: FeedbackBot) -> None:
-    @bot.tree.command(name="report", description="Report a bug or suggest an improvement")
+    @bot.tree.command(name="report", description="Report a bug or suggest an improvement (staff)")
     @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)  # players use the buttons from /post-report-panel
     async def report(interaction: discord.Interaction) -> None:
         await open_report_panel(bot, interaction, None)
 

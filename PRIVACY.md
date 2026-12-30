@@ -32,7 +32,7 @@ to the game about this bot: only the maintainer and moderation staff can help.
 
 *Law: GDPR and UK GDPR Art. 5(1)(a) and (c) (fair, transparent, and only what is needed). Cal. Civ. Code §1798.100(a)(1) (CCPA notice of categories collected) and Cal. Bus. & Prof. Code §22575(b) (CalOPPA: categories of personal information collected).*
 
-When you press **Submit** in `/report`, it saves:
+When you press **Submit** in the report panel, it saves:
 - **Your Discord user ID.** A number, not your name. It is used so staff can follow up on your report if needed, and
   to deal with misuse of the bot (see "Why").
 - **What you wrote:** the title, description and any steps, plus the dropdown choices.
@@ -100,7 +100,7 @@ You can also do the two most common things yourself, in Discord, without waiting
 - **`/my-data`** shows, only to you, the reports that are still linked to your Discord user ID (number, type,
   status, date and title), and nothing about anyone else.
 - **`/forget-me`** asks you to confirm, then deletes your Discord user ID from the database right away. Every
-  report you sent stays, but nothing links it to you any more, and an unsent `/report` draft is thrown away.
+  report you sent stays, but nothing links it to you any more, and an unsent report draft is thrown away.
   It cannot be undone, and copies in backups are gone within 14 days. It does not remove what you wrote or
   showed in a report (the text and any screenshot are part of the report, in the private staff channel): ask a
   moderator or email the contact address if you want a report or screenshot removed too.

@@ -11,8 +11,9 @@ from __future__ import annotations
 import discord
 from discord import app_commands
 
-# The commands players use. They only ever act on the person who runs them.
-PUBLIC_COMMANDS = frozenset({"report", "my-data", "forget-me"})
+# The commands players use, and they only ever act on the person who runs them. Reporting itself is
+# done with the buttons (report_entry.py); `/report` is kept for staff.
+PUBLIC_COMMANDS = frozenset({"my-data", "forget-me"})
 NOT_STAFF = "Only staff can use this command."
 
 

@@ -26,7 +26,7 @@ so edit this one and regenerate.
 - `/post-report-panel` refuses the channel set with `/set-report-channel`, so the buttons and the report cards are always in different channels.
 
 ## Changed
-- Only `/report`, `/my-data` and `/forget-me` are open to everyone. Every other command needs Manage Server, checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
+- Only `/my-data` and `/forget-me` are open to everyone; players report with the buttons, and `/report` is for staff. Every other command needs Manage Server, checked by the bot on each use (`StaffTree` and `PUBLIC_COMMANDS` in `bot/access.py`) instead of relying on Discord's default permissions. A command added later is staff-only until it is listed.
 - `/report` and the buttons share one function, `open_report_panel`: the same one-draft-per-person rule, the 10-draft cap and the update wait apply to both.
 
 >>> # Feedback Bot v0.7.14

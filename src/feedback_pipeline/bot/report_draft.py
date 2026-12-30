@@ -39,9 +39,9 @@ BUG, SUGGESTION = "bug", "suggestion"
 
 EXPIRED = (
     f"This draft expired after {IDLE_TIMEOUT // 60} minutes without activity, so it was deleted. "
-    "Run **/report** to start again."
+    "Press a report button to start again."
 )
-REPLACED = "This panel was replaced by a newer one. Use the latest **/report** message."
+REPLACED = "This panel was replaced by a newer one. Use the latest panel."
 CANCELLED = "Report cancelled. Nothing was saved."
 
 

@@ -12,6 +12,7 @@ from feedback_pipeline.bot.__main__ import FeedbackBot, register_commands
 from feedback_pipeline.bot.access import NOT_STAFF, PUBLIC_COMMANDS, StaffTree
 
 STAFF_ONLY = {
+    "report",
     "set-report-channel",
     "backfill",
     "set-changelog-channel",
@@ -33,8 +34,8 @@ def tree():
     return StaffTree(discord.Client(intents=discord.Intents.none()))
 
 
-def test_the_public_commands_are_exactly_these_three():
-    assert {"report", "my-data", "forget-me"} == PUBLIC_COMMANDS
+def test_the_public_commands_are_exactly_the_two_privacy_ones():
+    assert {"my-data", "forget-me"} == PUBLIC_COMMANDS
 
 
 @pytest.mark.parametrize("command", sorted(PUBLIC_COMMANDS))

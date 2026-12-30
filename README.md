@@ -1,7 +1,7 @@
 # SDAnalytics
 
 A Discord bot and database that turn scattered bug reports and suggestions into structured, searchable
-data, built for the SurrounDead community. Players run `/report`, fill in a short guided panel, and staff
+data, built for the SurrounDead community. Players press a button in a locked channel, fill in a short guided panel, and staff
 get a clean card in a private channel. Reports become rows in Postgres instead of threads nobody can search.
 
 Self-hosted on one small VM, updated by tagging a release, and designed so the data it keeps about
@@ -11,9 +11,9 @@ Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Dock
 
 
 ## What it does
-- **`/report`** opens a panel only the reporter can see: pick Bug or Suggestion, write the description in a
+- **The report buttons** (posted by `/post-report-panel` in a locked channel) open a panel only the reporter can see: pick Bug or Suggestion, write the description in a
   form, choose details from dropdowns, add one screenshot. Nothing is saved until **Submit**.
-- **Staff cards** go to a private report channel, never to the channel where `/report` was run, and carry
+- **Staff cards** go to a private report channel, never to the channel with the buttons, and carry
   no reporter identity.
 - **Screenshots** in PNG, JPEG, WebP, AVIF, HEIC, GIF or BMP are re-saved as clean PNG or JPEG, which strips
   hidden metadata.
