@@ -16,6 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.11
+-# December 30, 2026 · pre-release
+
+## Fixed
+- The staff card for a report with every field at its maximum length no longer exceeds Discord's 6,000-character embed limit, so it posts instead of failing. `report_embed` in `bot/staff.py` builds the fields first and gives the description the room that is left (at least 200 characters, at most 4,000), with a trailing `…` when it is shortened. Title, the other fields and the stored text are unchanged.
+
 >>> # Feedback Bot v0.7.10
 -# December 30, 2026 · pre-release
 
