@@ -38,7 +38,7 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
   run `make changelog` to regenerate `CHANGELOG.md`, the plain-markdown copy for GitHub; commit both. The
   changelog is for the maintainer and select staff, so write it technically: say what changed and where (commands, env vars, files, migration numbers in backticks),
   in present tense. Each entry in the Discord file is ready to paste into Discord: a `>>> # Feedback Bot vX.Y.Z` line, a
-  `-# Month D, YYYY · pre-release` line, then `## Added` / `Changed` / `Fixed` / `Removed` sections with one
+  `-# Month D, YYYY · Closed Beta` line (older entries say `pre-release`), then `## Added` / `Changed` / `Fixed` / `Removed` sections with one
   bullet per line and under 2,000 characters. Releases that only change hosting or configuration are described briefly
   ("configuration, no behavior change"). `tests/test_changelog.py` enforces the format and
   the forbidden words, and `tests/test_changelog_markdown.py` fails if `CHANGELOG.md` is out of date. Internal changes (version "none") get no entry and no tag.

@@ -2,7 +2,7 @@
 
 Versions are `MAJOR.MINOR.PATCH`, and each one has a git tag (`v0.5.0`).
 
-- **1.0.0** is the full release.
+- **1.0.0** is the full release. Until then every version is a pre-release, and from 0.7.12 on, Closed Beta.
 - Before that, **MINOR** goes up for a new feature or other major change.
 - **PATCH** goes up for fixes only.
 
@@ -17,7 +17,7 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 so edit this one and regenerate.
 
 >>> # Feedback Bot v0.7.12
--# January 1, 2027 · pre-release
+-# January 1, 2027 · Closed Beta
 
 ## Changed
 - The link on the report buttons' About card reads `Privacy` instead of `Privacy page` (`LINKS` in `bot/report_entry.py`).
