@@ -16,6 +16,13 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.12
+-# January 1, 2027 · pre-release
+
+## Changed
+- The link on the report buttons' About card reads `Privacy` instead of `Privacy page` (`LINKS` in `bot/report_entry.py`).
+- A suggestion's Location asks where the idea would go, not where it happened: the checklist hint reads `Where it would go, if it matters.` and the Location page is titled `Where would it go?`. A bug keeps `Where it happened` and `Where did it happen?` (`bot/report_pages.py`).
+
 >>> # Feedback Bot v0.7.11
 -# December 30, 2026 · pre-release
 

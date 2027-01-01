@@ -47,7 +47,7 @@ ABOUT = (
 )
 LINKS = (
     "### Links & Information\n"
-    f"- [Privacy page](<{PRIVACY_URL}>)\n"
+    f"- [Privacy](<{PRIVACY_URL}>)\n"
     f"- [Licensing](<{LICENSE_URL}>)\n"
     "- See or delete your Discord ID at any time with `/my-data` and `/forget-me`"
 )

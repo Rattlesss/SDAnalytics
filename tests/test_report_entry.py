@@ -87,7 +87,7 @@ def test_the_about_card_says_what_it_is_in_the_projects_words():
 
 
 def test_the_links_are_short_and_are_the_pages_the_report_panel_uses_and_do_not_unfurl():
-    assert f"- [Privacy page](<{PRIVACY_URL}>)\n" in LINKS
+    assert f"- [Privacy](<{PRIVACY_URL}>)\n" in LINKS
     assert f"- [Licensing](<{LICENSE_URL}>)\n" in LINKS
     assert "`/my-data`" in LINKS and "`/forget-me`" in LINKS
     assert "days" not in ABOUT + LINKS + MAKE  # retention periods live in the policy only
