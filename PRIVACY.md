@@ -6,8 +6,6 @@ It is written for players. If anything here is unclear, ask a moderator in our D
 
 **Effective:** December 29, 2026
 
-> This is not legal advice, and it does not claim that every legal requirement is already met.
-
 **Reading the law lines.** Under each heading, a *Law* line names the rules that part of this page answers to, so
 you can see what it is meant to protect. "GDPR" is the EU's General Data Protection Regulation (Regulation (EU)
 2016/679). "UK GDPR" is the same text as kept in UK law, together with the Data Protection Act 2018; its

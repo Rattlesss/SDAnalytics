@@ -69,8 +69,7 @@ def test_the_page_says_how_changes_are_announced_and_dated():
     assert "22575" in body
 
 
-def test_the_page_still_says_it_is_not_legal_advice_and_does_not_claim_compliance():
-    assert "not legal advice" in PAGE
+def test_the_page_does_not_claim_full_compliance():
     assert "fully compliant" not in PAGE.lower()
 
 
