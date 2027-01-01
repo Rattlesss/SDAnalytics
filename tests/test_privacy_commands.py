@@ -54,13 +54,14 @@ async def _reporters(aconn, uid):
 
 async def test_my_data_lists_only_my_reports_privately(bot, aconn):
     mine = await _report(aconn, 1, "my crash")
-    await _report(aconn, 2, "someone else's crash")
+    theirs = await _report(aconn, 2, "someone else's crash")
     interaction = _User(1)
     await _command(bot, "my-data")(interaction)
     ((args, kwargs),) = interaction.messages
     assert kwargs["ephemeral"] is True
     assert "my crash" in args[0] and f"#{mine}" in args[0]
-    assert "someone else" not in args[0] and "2" not in args[0].replace(f"#{mine}", "").replace("2026", "")
+    # Checked by id and title, not by a digit: every line also carries today's date.
+    assert "someone else" not in args[0] and f"#{theirs}**" not in args[0]
 
 
 async def test_my_data_never_pings_anyone(bot, aconn):
