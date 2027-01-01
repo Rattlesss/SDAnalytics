@@ -6,7 +6,6 @@ It is written for players. If anything here is unclear, ask a moderator in our D
 
 **Effective:** December 29, 2026
 
-> **Status:** pre-production draft.
 > This is not legal advice, and it does not claim that every legal requirement is already met.
 
 **Reading the law lines.** Under each heading, a *Law* line names the rules that part of this page answers to, so
