@@ -110,3 +110,8 @@ def test_main_writes_the_human_file_next_to_the_discord_file(tmp_path, monkeypat
     md.main()
     assert (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8") == md.render(ENTRY + "\n")
     assert "CHANGELOG.md" in capsys.readouterr().err
+
+
+def test_a_closed_beta_entry_converts_like_a_pre_release_one():
+    beta = ENTRY.replace("pre-release", "Closed Beta")
+    assert md.convert_entry(cl.parse(beta)[0].text) == md.convert_entry(cl.parse(ENTRY)[0].text)

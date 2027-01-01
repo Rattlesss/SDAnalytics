@@ -130,7 +130,7 @@ def render_location_page(panel: ReportPanel) -> None:
     status = f"📍 You picked: **{picked}**" if picked else "Nothing picked yet. This part is optional."
     container: discord.ui.Container[ReportPanel] = discord.ui.Container(
         discord.ui.TextDisplay(
-            "## 📍 Where did it happen?\n"
+            f"## 📍 {'Where did it happen?' if panel.draft.kind == BUG else 'Where would it go?'}\n"
             "**Pick ONE place.** Choose from only one of the three lists below. "
             "If you choose again, your new pick replaces the old one."
         ),
@@ -272,7 +272,8 @@ def render_checklist_page(panel: ReportPanel) -> None:
     container.add_item(
         discord.ui.Section(
             discord.ui.TextDisplay(
-                f"{done if place else todo} **Location**\n" f"{place or 'Where it happened, if it matters.'}"
+                f"{done if place else todo} **Location**\n"
+                f"{place or ('Where it happened' if d.kind == BUG else 'Where it would go')}, if it matters."
             ),
             accessory=panel._button(
                 "Change place" if place else "Pick a place", panel._open_page(PAGE_LOCATION), emoji="📍"

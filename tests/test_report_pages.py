@@ -127,6 +127,15 @@ async def test_an_unfinished_details_page_says_what_is_still_needed():
     panel.timer.cancel()
 
 
+def test_the_location_hint_asks_where_it_happened_for_a_bug_and_where_it_would_go_for_a_suggestion():
+    bug, suggestion = _panel("bug"), _panel("suggestion")
+    assert "Where it happened, if it matters." in _text(bug)
+    assert "Where it would go, if it matters." in _text(suggestion)
+    assert "happened" not in _text(suggestion)
+    bug.timer.cancel()
+    suggestion.timer.cancel()
+
+
 # --- the Location page ------------------------------------------------------------------------
 
 
@@ -311,3 +320,14 @@ def test_required_parts_wear_a_tag_until_they_are_done_and_the_still_needed_line
 def test_describe_it_says_what_to_write_for_each_kind():
     assert "A title, what went wrong, and how to reproduce it." in _text(_panel())
     assert "A title, your idea, and why it would help." in _text(_panel("suggestion"))
+
+
+async def test_the_location_page_asks_where_it_happened_for_a_bug_and_where_it_would_go_for_a_suggestion():
+    bug, suggestion = _panel("bug"), _panel("suggestion")
+    await _press(bug, "Pick a place")
+    await _press(suggestion, "Pick a place")
+    assert "## 📍 Where did it happen?" in _text(bug)
+    assert "## 📍 Where would it go?" in _text(suggestion)
+    assert "happen" not in _text(suggestion)
+    bug.timer.cancel()
+    suggestion.timer.cancel()

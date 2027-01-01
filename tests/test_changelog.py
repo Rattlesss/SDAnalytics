@@ -3,7 +3,7 @@
 An entry looks like this (the `>>>` quotes everything after it in Discord):
 
     >>> # Feedback Bot v0.6.8
-    -# December 21, 2026 · pre-release
+    -# December 21, 2026 · Closed Beta
 
     ## Changed
     - One bullet per line.
@@ -24,7 +24,7 @@ START = ">>> # Feedback Bot v"
 HEADER = re.compile(r">>> # Feedback Bot v(\d+)\.(\d+)\.(\d+)")
 DATE = re.compile(
     r"-# (January|February|March|April|May|June|July|August|September|October|November|December)"
-    r" \d{1,2}, \d{4}( · pre-release)?"
+    r" \d{1,2}, \d{4}( · (pre-release|Closed Beta))?"
 )
 
 
@@ -41,7 +41,7 @@ def problems(entry: str) -> list[str]:
     if not HEADER.fullmatch(lines[0]):
         found.append("first line must be '>>> # Feedback Bot vX.Y.Z'")
     if len(lines) < 2 or not DATE.fullmatch(lines[1]):
-        found.append("second line must be '-# Month D, YYYY' (optionally with the pre-release note)")
+        found.append("second line must be '-# Month D, YYYY' (and may end ' · Closed Beta')")
     if len(entry) > DISCORD_MESSAGE_LIMIT:
         found.append(f"{len(entry)} characters is over Discord's {DISCORD_MESSAGE_LIMIT} limit")
     body = [line for line in lines[2:] if line.strip()]
@@ -88,10 +88,13 @@ def test_nothing_is_left_in_the_old_heading_style():
 GOOD = ">>> # Feedback Bot v1.2.3\n-# December 21, 2026\n\n## Added\n- One thing"
 
 
-def test_the_checker_accepts_a_good_entry_and_the_pre_release_note():
+def test_the_checker_accepts_a_good_entry_and_each_stage_note():
     assert problems(GOOD) == []
-    note = "-# December 21, 2026 · pre-release"
-    assert problems(GOOD.replace("-# December 21, 2026", note)) == []
+    for stage in ("pre-release", "Closed Beta"):
+        note = f"-# December 21, 2026 · {stage}"
+        assert problems(GOOD.replace("-# December 21, 2026", note)) == []
+    odd = "-# December 21, 2026 · Open Beta"
+    assert problems(GOOD.replace("-# December 21, 2026", odd)) != []
 
 
 def test_the_checker_catches_each_kind_of_mistake():
