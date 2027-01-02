@@ -20,7 +20,7 @@ maintainer acts as the Data Controller and is responsible for determining how an
 processed, ensuring it is only collected when necessary for the purposes below.
 
 The game's developers do not run the bot and have no access to its database. They can read the reports people
-submit (see "Who can see what"), but the reports do not say who sent them. Please do not contact the developers or anyone credited
+submit (see "Who can see what"), and can see who sent them. Please do not contact the developers or anyone credited
 to the game about this bot: only the maintainer and moderation staff can help.
 
 **Contact:** privacy@rattles.dev
@@ -29,7 +29,7 @@ to the game about this bot: only the maintainer and moderation staff can help.
 
 *Law: GDPR and UK GDPR Art. 5(1)(a) and (c) (fair, transparent, and only what is needed). Cal. Civ. Code §1798.100(a)(1) (CCPA notice of categories collected) and Cal. Bus. & Prof. Code §22575(b) (CalOPPA: categories of personal information collected).*
 
-When you press **Submit** in the report panel, it saves:
+When you press **Submit** in the report panel, it saves to the database:
 - **Your Discord user ID.** A number, not your name. It is used so staff can follow up on your report if needed, and
   to deal with misuse of the bot (see "Why").
 - **What you wrote:** the title, description, and any steps, plus the dropdown choices.
@@ -61,7 +61,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 
 - **Report contents (without your user ID)** are visible to the SurrounDead development team and moderation staff,
   in the private staff channel and in an internal dashboard (planned, not built yet). They use it only to improve the
-  game. Report cards and the dashboard never show your Discord user ID. Nobody else has access.
+  game. Report cards and the dashboard never show your Discord user ID, with only your server nickname appearing on report cards. Nobody else has access.
 - **Staff review each report first.** A moderator approves or denies it in the staff channel, and can undo that.
   Only approved reports appear on the dashboard.
 - **Your Discord user ID** is in the database, which only the maintainer can open. **Moderators** (anyone with the Ban
