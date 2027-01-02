@@ -86,8 +86,8 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 - Backups are deleted after **14 days**, so a removed ID is gone from backups within a further 14 days.
 - The text of every other report stays, without your ID, so the community's bug history is kept.
 - Screenshots stay in the private staff channel along with the report card, except those of a denied report, which
-  are deleted with it (see above). Deleting other screenshots automatically is not built yet. You can ask for yours
-  to be removed.
+  are deleted with it (see above). Deleting other screenshots automatically is not built yet. You can ask for your
+  whole report to be removed, however (see "Your rights" below).
 
 ## Your rights
 
