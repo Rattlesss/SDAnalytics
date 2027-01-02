@@ -42,6 +42,7 @@ from .denied_purge import purge_denied
 from .maintenance import PanelRegistry
 from .privacy_commands import register_privacy_commands
 from .report_entry import EntryButton, open_report_panel, register_entry_commands
+from .report_entry_refresh import register_refresh_command
 
 # Never log Discord user IDs or names: logs aren't covered by the PID purge.
 log = logging.getLogger("feedback_bot")
@@ -229,6 +230,7 @@ def register_commands(bot: FeedbackBot) -> None:
     register_changelog_commands(bot)
     register_privacy_commands(bot)
     register_entry_commands(bot)
+    register_refresh_command(bot)
 
     @bot.tree.error
     async def on_app_command_error(

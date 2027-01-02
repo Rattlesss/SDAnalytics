@@ -59,6 +59,7 @@ only_mutate = [
     "src/feedback_pipeline/bot/privacy_commands.py",
     "src/feedback_pipeline/bot/report_draft.py",
     "src/feedback_pipeline/bot/report_entry.py",
+    "src/feedback_pipeline/bot/report_entry_refresh.py",
     "src/feedback_pipeline/bot/staff.py",
     "src/feedback_pipeline/bot/validation.py",
 ]
@@ -100,6 +101,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_card_who.py",
     "tests/test_denied_purge.py",
     "tests/test_report_entry.py",
+    "tests/test_refresh_panel.py",
     "tests/test_access.py",
     "tests/test_daily_limit.py",
     "tests/test_validation.py",

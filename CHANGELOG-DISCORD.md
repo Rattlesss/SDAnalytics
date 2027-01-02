@@ -16,6 +16,12 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.16
+-# January 1, 2027 · Closed Beta
+
+## Added
+- `/refresh-report-panel message:<link>` (`bot/report_entry_refresh.py`, Ban Members only) edits the public report buttons message in place to the current text and buttons, so a wording change no longer means reposting it. It only edits the bot's own message that carries the `report:start:` buttons, never one in the report cards channel, and stores and logs nothing.
+
 >>> # Feedback Bot v0.7.15
 -# January 1, 2027 · Closed Beta
 
