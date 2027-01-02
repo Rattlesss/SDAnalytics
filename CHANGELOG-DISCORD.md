@@ -16,7 +16,7 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
->>> # Feedback Bot v0.8.0
+>>> # Feedback Bot v0.7.13
 -# January 1, 2027 · Closed Beta
 
 ## Added
