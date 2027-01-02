@@ -71,6 +71,7 @@ def add_report(db, uid=111, **extra) -> int:
         "bug_type_id": 1,
         "system_id": 3,
         "reporter_id": reporter_id,
+        "status": "triaged",  # the dashboard only shows reports staff approved
         **extra,
     }
     columns = ", ".join(fields)
@@ -101,6 +102,24 @@ def test_view_shows_report_with_plain_names(db):
         db, f"SELECT bug_type, system, title, has_screenshot FROM {VIEW} WHERE id = %s", (report_id,)
     )
     assert row == ("Crash or freeze", "Vehicles", "Car explodes", False)
+
+
+@pytest.mark.parametrize("status", ["new", "invalid"])
+def test_reports_nobody_approved_never_reach_the_dashboard(db, status):
+    report_id = add_report(db, status=status)
+    assert as_dashboard(db, f"SELECT id FROM {VIEW} WHERE id = %s", (report_id,)) == []
+
+
+@pytest.mark.parametrize("status", ["triaged", "in_progress", "resolved", "wont_fix"])
+def test_approved_reports_and_their_later_stages_are_on_the_dashboard(db, status):
+    report_id = add_report(db, status=status)
+    assert as_dashboard(db, f"SELECT status::text FROM {VIEW} WHERE id = %s", (report_id,)) == [(status,)]
+
+
+def test_a_report_leaves_the_dashboard_again_when_its_approval_is_undone(db):
+    report_id = add_report(db)
+    db.execute("UPDATE reports SET status = 'new' WHERE id = %s", (report_id,))
+    assert as_dashboard(db, f"SELECT id FROM {VIEW} WHERE id = %s", (report_id,)) == []
 
 
 def test_screenshot_flag_follows_the_attachment(db):
@@ -151,7 +170,7 @@ def test_role_cannot_write_anything(db):
     ):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             as_dashboard(db, sql)
-    assert db.execute("SELECT status FROM reports WHERE id = %s", (report_id,)).fetchone() == ("new",)
+    assert db.execute("SELECT status FROM reports WHERE id = %s", (report_id,)).fetchone() == ("triaged",)
 
 
 def test_role_cannot_run_the_purge_or_create_objects(db):

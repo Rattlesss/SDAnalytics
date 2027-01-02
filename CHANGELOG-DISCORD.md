@@ -16,6 +16,17 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.8.0
+-# January 1, 2027 · Closed Beta
+
+## Added
+- `Approve`, `Deny` and `Undo` buttons on staff cards (`bot/card_triage.py`, ids like `card:approve:12`). Approve sets the report to `triaged`, Deny to `invalid`, and Undo puts either back to `new`. Only people with Ban Members can press them, and two presses at once cannot overwrite each other.
+- The card shows `Awaiting triage`, `Approved` or `Denied`, and keeps it when opened with `Full report`.
+- Migration `013_triage.sql`: the bot may change `reports.status` and no other column of a report.
+
+## Changed
+- `dashboard_reports` shows only reports that are not `new` or `invalid`, so pending and denied reports never reach the dev team. Reports already saved stay `new` until someone approves them.
+
 >>> # Feedback Bot v0.7.12
 -# January 1, 2027 · Closed Beta
 

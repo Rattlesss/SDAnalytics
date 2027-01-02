@@ -296,6 +296,7 @@ class StoredCard:
     report: NewReport
     created_at: datetime
     screenshot: Screenshot | None
+    status: str = "new"
 
 
 async def card_on_message(
@@ -307,7 +308,7 @@ async def card_on_message(
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
                       r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
                       r.actual_behavior, r.used_mods, r.created_at,
-                      a.discord_channel_id, a.discord_message_id, a.filename
+                      a.discord_channel_id, a.discord_message_id, a.filename, r.status::text
                  FROM report_cards c
                  JOIN reports r ON r.id = c.report_id
                  LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
@@ -317,7 +318,20 @@ async def card_on_message(
     ).fetchone()
     if row is None:
         return None
-    return StoredCard(NewReport(*row[0:12]), row[12], Screenshot(*row[13:16]) if row[13] else None)
+    return StoredCard(NewReport(*row[0:12]), row[12], Screenshot(*row[13:16]) if row[13] else None, row[16])
+
+
+async def set_status(conn: AsyncConnection, report_id: int, to: str, allowed_from: tuple[str, ...]) -> bool:
+    """Change a report's status, but only from one of `allowed_from`: two staff pressing at once can't
+    overwrite each other. True if this call made the change."""
+    row = await (
+        await conn.execute(
+            """UPDATE reports SET status = %s::report_status
+                WHERE id = %s AND status = ANY(%s::report_status[]) RETURNING id""",
+            (to, report_id, list(allowed_from)),
+        )
+    ).fetchone()
+    return row is not None
 
 
 @dataclass(frozen=True)
@@ -326,6 +340,7 @@ class MissingCard:
     report: NewReport
     created_at: datetime
     screenshot_at: tuple[int, int] | None  # (channel id, message id) of an earlier post
+    status: str = "new"
 
 
 async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[MissingCard]:
@@ -335,7 +350,7 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
             """SELECT r.title, r.description, r.kind::text, r.bug_type_id, r.system_id, r.location_id,
                       r.platform_id, r.version_id, r.steps_to_reproduce, r.expected_behavior,
                       r.actual_behavior, r.used_mods, r.id, r.created_at,
-                      a.discord_channel_id, a.discord_message_id
+                      a.discord_channel_id, a.discord_message_id, r.status::text
                  FROM reports r
                  LEFT JOIN attachments a ON a.report_id = r.id AND a.deleted_at IS NULL
                 WHERE NOT EXISTS (SELECT 1 FROM report_cards c
@@ -344,7 +359,9 @@ async def reports_missing_card(conn: AsyncConnection, channel_id: int) -> list[M
             (channel_id,),
         )
     ).fetchall()
-    return [MissingCard(r[12], NewReport(*r[0:12]), r[13], (r[14], r[15]) if r[14] else None) for r in rows]
+    return [
+        MissingCard(r[12], NewReport(*r[0:12]), r[13], (r[14], r[15]) if r[14] else None, r[16]) for r in rows
+    ]
 
 
 async def load_all_names(conn: AsyncConnection) -> ReferenceData:
