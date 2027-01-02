@@ -16,6 +16,16 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.8.1
+-# January 1, 2027 · Closed Beta
+
+## Added
+- A denied report is deleted 72 hours after it is denied (`bot/denied_purge.py`, run every 30 minutes). The bot deletes the card and screenshot messages in Discord first, then the rows. If a message cannot be deleted, that report is kept and tried again on the next run. `Undo` within the 72 hours cancels it.
+- Migration `014_denied_purge.sql`: `delete_denied_reports(ids, retention)`, the only function the bot may run. It deletes only reports that are `invalid`, closed longer ago than `retention`, and not the original of a duplicate, and it removes a reporter left with no reports.
+
+## Changed
+- `PRIVACY.md` (effective January 1, 2027) and the bot's About card say that staff review each report, that only approved reports reach the dashboard, and that a denied report is deleted after 72 hours. `README.md`, `DEPLOY.md` and `AGENTS.md` state the same number.
+
 >>> # Feedback Bot v0.8.0
 -# January 1, 2027 · Closed Beta
 

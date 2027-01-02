@@ -47,6 +47,11 @@ An applied migration is never edited; add a new file instead.
 A release tag (`vX.Y.Z` on `main`) is picked up by the updater, which backs up first and rolls back if the bot does not start.
 The tag must be signed by a trusted key; `deploy/SIGNING.md` explains the setup.
 
+## Denied reports
+The bot deletes a report 72 hours after staff deny it (`bot/denied_purge.py`, checked every 30 minutes): the
+Discord messages first, then the rows (migration `014`). Nothing to set up on the server. If the bot cannot delete a
+message it leaves that report alone and tries again on the next run.
+
 ## Backups
 Backups are encrypted before they leave the server, kept off the machine, and expire after 14 days (see
 [PRIVACY.md](PRIVACY.md)). The private key never lives on the server. To restore, see the maintainer's private runbook.

@@ -45,7 +45,9 @@ COLUMN_UPDATES = {
     ("reports", "status"),  # Approve, Deny and Undo on a staff card, and nothing else about a report
 }
 SEQUENCES = {"reporters_id_seq", "reports_id_seq", "attachments_id_seq"}  # the ones for rows the bot adds
-FUNCTIONS_THE_BOT_MAY_RUN = set()  # the purge runs on the server, never from the bot
+FUNCTIONS_THE_BOT_MAY_RUN = {
+    "delete_denied_reports"
+}  # the daily purge runs on the server, never from the bot
 
 
 def scalar(db, sql, params=()):
@@ -115,7 +117,20 @@ PURGE = "public.purge_resolved_pii(interval, interval)"
 def test_the_bot_cannot_run_the_purge(db):
     assert scalar(db, "SELECT to_regprocedure(%s) IS NOT NULL", (PURGE,))  # it exists, so this isn't vacuous
     may_run = scalar(db, "SELECT has_function_privilege(%s, %s, 'EXECUTE')", (ROLE, PURGE))
-    assert ({"purge_resolved_pii"} if may_run else set()) == FUNCTIONS_THE_BOT_MAY_RUN
+    assert not may_run
+
+
+def test_the_bot_may_run_exactly_the_denied_report_delete_and_nothing_else(db):
+    functions = {
+        r[0]
+        for r in db.execute(
+            "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname = 'public' AND has_function_privilege(%s, p.oid, 'EXECUTE') "
+            "AND p.prokind = 'f' AND p.prorettype <> 'trigger'::regtype",  # trigger functions can't be called
+            (ROLE,),
+        )
+    }
+    assert functions == FUNCTIONS_THE_BOT_MAY_RUN
 
 
 # --- what it is, and what it can never do -----------------------------------------------------------------

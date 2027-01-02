@@ -136,3 +136,24 @@ def test_privacy_page_promises_ids_stay_off_cards_and_dashboard():
 def test_agents_file_binds_any_dashboard_to_that_promise():
     agents = " ".join((ROOT / "AGENTS.md").read_text().split())
     assert "never shows a reporter's Discord user ID" in agents
+
+
+def test_the_denied_report_window_is_stated_the_same_in_every_document():
+    from feedback_pipeline.bot.denied_purge import DENIED_RETENTION_HOURS
+
+    phrase = f"{DENIED_RETENTION_HOURS} hours"
+    for name in ("PRIVACY.md", "DEPLOY.md", "README.md", "AGENTS.md"):
+        assert phrase in (ROOT / name).read_text(encoding="utf-8"), name
+
+
+def test_the_privacy_page_says_denied_reports_are_deleted_completely():
+    page = " ".join((ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
+    assert "deny" in page and "deleted completely 72 hours after it is denied" in page
+
+
+def test_the_bots_own_notice_says_denied_reports_are_deleted_without_a_number():
+    from feedback_pipeline.bot import report_entry
+
+    text = " ".join(report_entry.ABOUT.split())
+    assert "they deny is deleted" in text
+    assert "72" not in text  # the numbers live in the privacy page only

@@ -41,7 +41,8 @@ Discord  ->  bot (discord.py)  ->  Postgres 16  ->  read-only dashboard view (pl
 The player-facing version is [PRIVACY.md](PRIVACY.md); tests keep the numbers in both places in sync.
 - The only personal data is a Discord user ID, in one table. Once it is removed, a report has no link to a person.
 - That ID is removed 7 days after a report closes, and after 180 days without a new report whatever the
-  status. Backups expire after 14 days, so a removed ID is gone from everywhere within about 3 weeks.
+  status. A report that staff deny is deleted after 72 hours. Backups expire after 14 days, so a removed ID is
+  gone from everywhere within about 3 weeks.
 - Backups are encrypted before they leave the server.
 - Built with GDPR and North American privacy law in mind. `/forget-me` deletes your Discord user ID and `/my-data` shows what is stored.
 
