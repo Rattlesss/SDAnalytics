@@ -19,8 +19,8 @@ The bot is a hobby project run by one volunteer maintainer (Rattles) for the Sur
 maintainer acts as the Data Controller and is responsible for determining how and why personal data is
 processed, ensuring it is only collected when necessary for the purposes below.
 
-The game's developers do not run the bot and have no access to its database or to Discord user IDs. They can
-read the reports people submit (see "Who can see what"). Please do not contact the developers or anyone credited
+The game's developers do not run the bot and have no access to its database. They can read the reports people
+submit (see "Who can see what"), but the reports do not say who sent them. Please do not contact the developers or anyone credited
 to the game about this bot: only the maintainer and moderation staff can help.
 
 **Contact:** privacy@rattles.dev
@@ -64,10 +64,13 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
   game. Report cards and the dashboard never show your Discord user ID. Nobody else has access.
 - **Staff review each report first.** A moderator approves or denies it in the staff channel, and can undo that.
   Only approved reports appear on the dashboard.
-- **Your Discord user ID** can be seen only by the maintainer, who runs the database. A moderator can ask the
-  maintainer for a user ID where there is a genuine need, for example to ask the reporter a question or to deal with
-  misuse of the bot. The maintainer decides each request, grants it only where the need is clear, and keeps a note of
-  what was asked and why.
+- **Your Discord user ID** is in the database, which only the maintainer can open. **Moderators** (anyone with the Ban
+  Members permission in the server) can also see who sent a report: a **Who sent this?** button on the report's full
+  card replies privately, to the moderator who pressed it, with your Discord account as a mention. It is there so a
+  moderator can ask the reporter a question or deal with misuse of the bot, and it is used for nothing else. The
+  reply is not posted in any channel, the bot keeps no record of who looked, and it stops working when your ID is
+  removed (see "How long"). People without that permission, including the development team if they are not
+  moderators, cannot use it, and the dashboard never shows it.
 - Any moderation action itself (for example a server ban) is handled with Discord's own moderation tools under the
   server rules and Discord's terms. It is not recorded in this database.
 

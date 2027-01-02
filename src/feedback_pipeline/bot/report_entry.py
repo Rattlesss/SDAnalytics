@@ -42,8 +42,9 @@ ABOUT = (
     "report goes to a private staff channel, and nobody but moderators and staff can see what you wrote.\n\n"
     "### Your data\n"
     "Your Discord ID is stored only so the report can be followed up on if needed, and it is permanently "
-    "removed shortly after the report is closed. Staff review every report first, and a report they deny "
-    "is deleted soon after. The privacy policy linked below includes any information you may need. "
+    "removed shortly after the report is closed. Moderators can see who sent a report, privately, to follow "
+    "up or deal with misuse. Staff review every report first, and a report they deny is deleted soon after. "
+    "The privacy policy linked below includes any information you may need. "
     "This bot aims to comply with GDPR and California privacy law."
 )
 LINKS = (
