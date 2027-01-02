@@ -11,7 +11,7 @@ Source-available (read-only) · Python 3.14 · discord.py · Postgres 16 · Dock
 
 
 ## What it does
-- **The report buttons** (posted by `/post-report-panel` in a locked channel) open a panel only the reporter can see: pick Bug or Suggestion, write the description in a
+- **The report buttons** (posted by `/post-report-panel` in a locked channel, and brought up to date in place with `/refresh-report-panel`) open a panel only the reporter can see: pick Bug or Suggestion, write the description in a
   form, choose details from dropdowns, add one screenshot. Nothing is saved until **Submit**.
 - **Staff cards** go to a private report channel, never to the channel with the buttons, and carry
   no reporter identity.

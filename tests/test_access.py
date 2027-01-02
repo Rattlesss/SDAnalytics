@@ -18,6 +18,7 @@ STAFF_ONLY = {
     "set-changelog-channel",
     "backfill-changelog",
     "post-report-panel",
+    "refresh-report-panel",
 }
 
 
