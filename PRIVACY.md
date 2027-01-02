@@ -79,7 +79,7 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
   You can also delete it yourself at any time with `/forget-me` (see "Your rights").
 - A report that staff **deny** (for example spam or something off-topic) is **deleted completely 72 hours after it is
   denied**: the text, any screenshot, its card in the private staff channel, and your ID. Staff can undo a denial
-  before then, and the report goes back to waiting for review.
+  before then, and the report goes back to waiting for review. Copies in backups are gone within a further 14 days.
 - If a report stays open, your ID is still removed **180 days** after your most recent report.
 - These periods also apply to the misuse purpose: the ID can be used to identify someone while it is kept, and is
   deleted on the same schedule.
