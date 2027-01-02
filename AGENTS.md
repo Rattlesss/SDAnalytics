@@ -16,7 +16,8 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 - Any dashboard or report view for the dev team and moderators never shows a reporter's Discord user ID.
   Only the maintainer sees IDs, and hands one to a moderator only for a clear need (see PRIVACY.md).
 - Collect the minimum. Nothing is saved before the user presses Submit; drafts stay in memory.
-- Retention: ID removed 7 days after a report closes, hard cap 180 days, backups expire after 14 days.
+- Retention: ID removed 7 days after a report closes, hard cap 180 days, a denied report deleted 72 hours after
+  it is denied, backups expire after 14 days.
   If you change a number, change the bot's privacy text, PRIVACY notice and DEPLOY.md together.
 - Users must be able to have their data deleted at any time (`/forget-me` deletes the reporter row; `/my-data` shows what is stored).
 - Screenshots: only real images (checked by decoding, never by file name), re-saved as PNG or JPEG so
@@ -59,7 +60,8 @@ users. Follow GDPR and the relevant US/Canadian privacy laws as closely as pract
 
 ## Layout
 - `src/feedback_pipeline/bot/` — the bot: `__main__.py` (commands), `report_panel.py` (the /report panel),
-  `cards.py` (screenshot cleaning + staff cards), `staff.py` (card layout), `repository.py` (all SQL),
+  `cards.py` (screenshot cleaning + staff cards), `staff.py` (card layout), `card_triage.py` (Approve / Deny /
+  Undo), `denied_purge.py` (deletes denied reports), `repository.py` and `repository_denied.py` (all SQL),
   `images.py`, `literal.py` (player text shown literally on cards), `validation.py`.
 - `src/feedback_pipeline/migrate.py` and `db/migrations/` — numbered SQL migrations. Never edit one
   that has been applied; add a new file.

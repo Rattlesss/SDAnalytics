@@ -4,7 +4,7 @@ This explains, in plain language, what the SurrounDead feedback bot keeps about 
 It is written for players. If anything here is unclear, ask a moderator in our Discord server
 (discord.gg/Surroundead).
 
-**Effective:** December 29, 2026
+**Effective:** January 1, 2027
 
 **Reading the law lines.** Under each heading, a *Law* line names the rules that part of this page answers to, so
 you can see what it is meant to protect. "GDPR" is the EU's General Data Protection Regulation (Regulation (EU)
@@ -62,6 +62,8 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 - **Report contents (without your user ID)** are visible to the SurrounDead development team and moderation staff,
   in the private staff channel and in an internal dashboard (planned, not built yet). They use it only to improve the
   game. Report cards and the dashboard never show your Discord user ID. Nobody else has access.
+- **Staff review each report first.** A moderator approves or denies it in the staff channel, and can undo that.
+  Only approved reports appear on the dashboard.
 - **Your Discord user ID** can be seen only by the maintainer, who runs the database. A moderator can ask the
   maintainer for a user ID where there is a genuine need, for example to ask the reporter a question or to deal with
   misuse of the bot. The maintainer decides each request, grants it only where the need is clear, and keeps a note of
@@ -75,13 +77,17 @@ who can see it, and delete it on a schedule. You may object at any time (see "Yo
 
 - Your Discord user ID is **deleted 7 days after your report is closed**. The report stays, anonymously.
   You can also delete it yourself at any time with `/forget-me` (see "Your rights").
+- A report that staff **deny** (for example spam or something off-topic) is **deleted completely 72 hours after it is
+  denied**: the text, any screenshot, its card in the private staff channel, and your ID. Staff can undo a denial
+  before then, and the report goes back to waiting for review. Copies in backups are gone within a further 14 days.
 - If a report stays open, your ID is still removed **180 days** after your most recent report.
 - These periods also apply to the misuse purpose: the ID can be used to identify someone while it is kept, and is
   deleted on the same schedule.
 - Backups are deleted after **14 days**, so a removed ID is gone from backups within a further 14 days.
-- The report text stays, without your ID, so the community's bug history is kept.
-- Screenshots stay in the private staff channel along with the report card. Deleting them automatically is not built
-  yet. You can ask for yours to be removed.
+- The text of every other report stays, without your ID, so the community's bug history is kept.
+- Screenshots stay in the private staff channel along with the report card, except those of a denied report, which
+  are deleted with it (see above). Deleting other screenshots automatically is not built yet. You can ask for your
+  whole report to be removed, however (see "Your rights" below).
 
 ## Your rights
 

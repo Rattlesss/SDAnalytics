@@ -37,6 +37,7 @@ from .access import StaffTree
 from .card_toggle import CardToggle, card_view
 from .card_triage import TriageButton
 from .changelog_commands import register_changelog_commands
+from .denied_purge import purge_denied
 from .maintenance import PanelRegistry
 from .privacy_commands import register_privacy_commands
 from .report_entry import EntryButton, open_report_panel, register_entry_commands
@@ -75,6 +76,7 @@ class FeedbackBot(discord.Client):
         await self.reload_reference_data()
         self.refresh_reference_data.start()
         self.announce_changelog.start()
+        self.purge_denied_reports.start()
         self.add_dynamic_items(CardToggle, TriageButton, EntryButton)  # the buttons on cards already posted
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
@@ -107,6 +109,19 @@ class FeedbackBot(discord.Client):
 
     @announce_changelog.before_loop
     async def _before_announce_changelog(self) -> None:
+        await self.wait_until_ready()
+
+    @tasks.loop(minutes=30)
+    async def purge_denied_reports(self) -> None:
+        """Delete reports staff denied more than 72 hours ago (see denied_purge.py)."""
+        try:
+            if count := await purge_denied(self):
+                log.info("deleted %d denied report(s)", count)
+        except Exception:
+            log.exception("deleting denied reports failed; will try again")
+
+    @purge_denied_reports.before_loop
+    async def _before_purge_denied_reports(self) -> None:
         await self.wait_until_ready()
 
     async def report_channel(self) -> discord.TextChannel | None:
