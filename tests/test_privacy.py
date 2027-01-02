@@ -127,15 +127,18 @@ def test_privacy_page_names_the_purposes():
         assert purpose in page
 
 
-def test_privacy_page_promises_ids_stay_off_cards_and_dashboard():
+def test_privacy_page_promises_ids_stay_off_cards_and_dashboard_and_names_who_may_ask():
     page = " ".join((ROOT / "PRIVACY.md").read_text().split())  # ignore line wrapping
     assert "never show your Discord user ID" in page
-    assert "can be seen only by the maintainer" in page
+    # The one way to see who sent a report: a private button for moderators, stated plainly.
+    assert "**Who sent this?** button" in page and "Ban Members" in page
+    assert "not posted in any channel" in page and "the dashboard never shows it" in page
 
 
-def test_agents_file_binds_any_dashboard_to_that_promise():
+def test_agents_file_binds_the_cards_and_dashboard_to_that_promise():
     agents = " ".join((ROOT / "AGENTS.md").read_text().split())
-    assert "never shows a reporter's Discord user ID" in agents
+    assert "never show who sent a report" in agents
+    assert "`Who sent this?` button" in agents and "writes nothing to a channel or log" in agents
 
 
 def test_the_denied_report_window_is_stated_the_same_in_every_document():

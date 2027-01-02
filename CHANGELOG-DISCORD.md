@@ -16,6 +16,15 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
+>>> # Feedback Bot v0.7.15
+-# January 1, 2027 · Closed Beta
+
+## Added
+- `Who sent this?` button on a full report (`bot/card_who.py`, ids like `card:who:12`). Only people with Ban Members can use it. It replies privately, in a message only that moderator sees, with the reporter as a silent Discord mention. Nothing is written to the card or a channel, nothing is logged, and once the reporter's ID is removed (purge or `/forget-me`) it says nobody is linked.
+
+## Changed
+- `PRIVACY.md`, the About card and `AGENTS.md` say that moderators can see who sent a report through that button, for follow-up and misuse, and that the development team and the dashboard do not see it. Before, only the maintainer could.
+
 >>> # Feedback Bot v0.7.14
 -# January 1, 2027 · Closed Beta
 

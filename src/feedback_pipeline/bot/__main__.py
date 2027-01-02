@@ -36,6 +36,7 @@ from . import repository as repo
 from .access import StaffTree
 from .card_toggle import CardToggle, card_view
 from .card_triage import TriageButton
+from .card_who import WhoButton
 from .changelog_commands import register_changelog_commands
 from .denied_purge import purge_denied
 from .maintenance import PanelRegistry
@@ -77,7 +78,9 @@ class FeedbackBot(discord.Client):
         self.refresh_reference_data.start()
         self.announce_changelog.start()
         self.purge_denied_reports.start()
-        self.add_dynamic_items(CardToggle, TriageButton, EntryButton)  # the buttons on cards already posted
+        self.add_dynamic_items(
+            CardToggle, TriageButton, WhoButton, EntryButton
+        )  # the buttons on cards already posted
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
         self.tree.copy_global_to(guild=self.guild)

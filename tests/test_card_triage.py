@@ -183,7 +183,11 @@ async def test_opening_the_full_report_keeps_the_decision_on_the_card(aconn):
     await CardToggle("open", report_id).callback(click)
     view = click.edits[0]["view"]
     assert "Approved" in card_text(view)
-    assert card_buttons(view) == [f"card:close:{report_id}", f"card:undo:{report_id}"]
+    assert card_buttons(view) == [
+        f"card:close:{report_id}",
+        f"card:undo:{report_id}",
+        f"card:who:{report_id}",
+    ]
 
 
 async def test_a_click_with_no_message_or_channel_does_nothing(aconn):

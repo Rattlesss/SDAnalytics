@@ -14,6 +14,7 @@ import discord
 
 from . import repository as repo
 from .card_triage import status_note, triage_buttons
+from .card_who import WhoButton
 from .staff import report_card
 
 CARD_TOGGLE_TEMPLATE = r"card:(?P<mode>open|close):(?P<id>[0-9]+)"
@@ -40,7 +41,11 @@ def card_view(
         reported_at=reported_at,
         screenshot_link=screenshot_link,
         expanded=expanded,
-        buttons=[CardToggle("close" if expanded else "open", report_id), *triage_buttons(report_id, status)],
+        buttons=[
+            CardToggle("close" if expanded else "open", report_id),
+            *triage_buttons(report_id, status),
+            *([WhoButton(report_id)] if expanded else []),
+        ],
         status_note=status_note(status),
     )
 
