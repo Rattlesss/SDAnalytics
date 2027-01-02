@@ -101,6 +101,7 @@ def test_upgrading_a_live_database_keeps_every_report(live_database):
         for relation in ("reports", "bugs"):
             row = conn.execute(f"SELECT expected_behavior, actual_behavior FROM {relation}").fetchone()
             assert row == ("it drives", "it explodes"), relation
+        conn.execute("UPDATE reports SET status = 'triaged'")  # the dashboard only shows approved reports
         conn.execute("SET LOCAL ROLE dashboard_ro")
         row = conn.execute("SELECT expected_behavior, actual_behavior FROM dashboard_reports").fetchone()
         assert row == ("it drives", "it explodes")

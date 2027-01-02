@@ -11,6 +11,7 @@ skipped. The dash is only drawn here; nothing is ever stored in its place.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 import discord
@@ -161,7 +162,8 @@ def report_card(
     reported_at: datetime | None = None,
     screenshot_link: str | None = None,
     expanded: bool = True,
-    toggle: discord.ui.Item | None = None,
+    buttons: Sequence[discord.ui.Item] = (),
+    status_note: str | None = None,
 ) -> discord.ui.LayoutView:
     is_bug = report.kind != "suggestion"
     late = _late_note(reported_at, screenshot_link)
@@ -176,9 +178,12 @@ def report_card(
             container.add_item(discord.ui.Separator())
         for item in block:
             container.add_item(item)
-    if toggle:
+    if status_note or buttons:
         container.add_item(discord.ui.Separator())
-        container.add_item(discord.ui.ActionRow(toggle))
+    if status_note:
+        container.add_item(discord.ui.TextDisplay(status_note))
+    if buttons:
+        container.add_item(discord.ui.ActionRow(*buttons))
     view = discord.ui.LayoutView(timeout=None)
     view.add_item(container)
     return view

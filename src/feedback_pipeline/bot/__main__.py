@@ -35,6 +35,7 @@ from . import announce
 from . import repository as repo
 from .access import StaffTree
 from .card_toggle import CardToggle, card_view
+from .card_triage import TriageButton
 from .changelog_commands import register_changelog_commands
 from .maintenance import PanelRegistry
 from .privacy_commands import register_privacy_commands
@@ -74,9 +75,7 @@ class FeedbackBot(discord.Client):
         await self.reload_reference_data()
         self.refresh_reference_data.start()
         self.announce_changelog.start()
-        self.add_dynamic_items(
-            CardToggle, EntryButton
-        )  # the Full report / Collapse buttons on cards already posted
+        self.add_dynamic_items(CardToggle, TriageButton, EntryButton)  # the buttons on cards already posted
         register_commands(self)
         # Guild-only sync: commands show up immediately in that one server.
         self.tree.copy_global_to(guild=self.guild)
@@ -132,7 +131,12 @@ class FeedbackBot(discord.Client):
                 where = "/".join(str(part) for part in (self.guild.id, *card.screenshot_at))
                 link = f"https://discord.com/channels/{where}"
             view = card_view(
-                card.report_id, card.report, names, reported_at=card.created_at, screenshot_link=link
+                card.report_id,
+                card.report,
+                names,
+                reported_at=card.created_at,
+                screenshot_link=link,
+                status=card.status,
             )
             async with self.posting:
                 async with self.pool.connection() as conn:

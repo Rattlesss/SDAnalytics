@@ -39,7 +39,7 @@ def test_a_suggestion_cannot_carry_a_mods_answer(db):
 
 
 def test_the_dashboard_can_filter_by_mods(db):
-    rid = _report(db, used_mods=True)
+    rid = _report(db, used_mods=True, status="triaged")  # the dashboard only shows approved reports
     columns = [c.name for c in db.execute("SELECT * FROM dashboard_reports LIMIT 0").description]
     assert "used_mods" in columns
     assert db.execute("SELECT used_mods FROM dashboard_reports WHERE id = %s", (rid,)).fetchone()[0] is True

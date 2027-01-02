@@ -40,7 +40,10 @@ TABLES = {
     "suggestions": set(),
     "dashboard_reports": set(),
 }
-COLUMN_UPDATES = {("reporters", "discord_uid")}  # the "insert or touch" on a returning user, nothing else
+COLUMN_UPDATES = {
+    ("reporters", "discord_uid"),  # the "insert or touch" on a returning user
+    ("reports", "status"),  # Approve, Deny and Undo on a staff card, and nothing else about a report
+}
 SEQUENCES = {"reporters_id_seq", "reports_id_seq", "attachments_id_seq"}  # the ones for rows the bot adds
 FUNCTIONS_THE_BOT_MAY_RUN = set()  # the purge runs on the server, never from the bot
 
