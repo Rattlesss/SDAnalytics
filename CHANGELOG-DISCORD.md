@@ -16,7 +16,7 @@ log is for the maintainer and staff, so write it technically, and leave out anyt
 `CHANGELOG.md` is the plain-markdown version for GitHub. It is generated from this file by `make changelog`,
 so edit this one and regenerate.
 
->>> # Feedback Bot v0.8.1
+>>> # Feedback Bot v0.7.14
 -# January 1, 2027 · Closed Beta
 
 ## Added
@@ -26,7 +26,7 @@ so edit this one and regenerate.
 ## Changed
 - `PRIVACY.md` (effective January 1, 2027) and the bot's About card say that staff review each report, that only approved reports reach the dashboard, and that a denied report is deleted after 72 hours. `README.md`, `DEPLOY.md` and `AGENTS.md` state the same number.
 
->>> # Feedback Bot v0.8.0
+>>> # Feedback Bot v0.7.13
 -# January 1, 2027 · Closed Beta
 
 ## Added
